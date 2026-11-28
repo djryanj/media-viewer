@@ -388,8 +388,10 @@
                 }}
                 aria-label="Remove tag {tag}"
                 type="button"
-                tabindex="-1">×</button
+                tabindex="-1"
             >
+                ×
+            </button>
         </span>
     {/each}
 

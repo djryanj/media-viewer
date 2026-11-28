@@ -276,8 +276,10 @@
                         class="filter-chip"
                         class:active={galleryStore.typeFilter === f.value}
                         onclick={() => galleryStore.setTypeFilter(f.value)}
-                        aria-pressed={galleryStore.typeFilter === f.value}>{f.label}</button
+                        aria-pressed={galleryStore.typeFilter === f.value}
                     >
+                        {f.label}
+                    </button>
                 {/each}
             </div>
 
@@ -341,8 +343,10 @@
                                         onclick={() => {
                                             galleryStore.setSort(opt.field, opt.order);
                                             sortOpen = false;
-                                        }}>{opt.label}</button
+                                        }}
                                     >
+                                        {opt.label}
+                                    </button>
                                 </li>
                             {/each}
                         </ul>

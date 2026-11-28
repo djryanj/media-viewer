@@ -174,8 +174,10 @@
                 <button
                     class="action-btn action-btn--cancel"
                     type="button"
-                    onclick={() => (renaming = false)}>Cancel</button
+                    onclick={() => (renaming = false)}
                 >
+                    Cancel
+                </button>
             </form>
         {:else}
             <h2 class="page-title">{detail.name}</h2>
@@ -229,8 +231,10 @@
                 <button
                     class="action-btn action-btn--cancel"
                     onclick={cancelReorder}
-                    disabled={savingOrder}>Cancel</button
+                    disabled={savingOrder}
                 >
+                    Cancel
+                </button>
                 <button
                     class="action-btn action-btn--save"
                     onclick={saveOrder}

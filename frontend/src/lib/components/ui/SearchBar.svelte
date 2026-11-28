@@ -247,9 +247,9 @@
 
                         <!-- Type badge (tags only) -->
                         {#if s.type === 'tag' || s.type === 'tag-exclude'}
-                            <span class="sug-badge"
-                                >{s.type === 'tag-exclude' ? 'exclude' : 'tag'}</span
-                            >
+                            <span class="sug-badge">
+                                {s.type === 'tag-exclude' ? 'exclude' : 'tag'}
+                            </span>
                         {/if}
                     </button>
                 </li>

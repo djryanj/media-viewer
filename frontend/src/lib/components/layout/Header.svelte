@@ -55,14 +55,18 @@
                 class="nav-link"
                 class:active={page.url.pathname === '/'}
                 onclick={handleLogo}
-                aria-label="Library">Library</button
+                aria-label="Library"
             >
+                Library
+            </button>
             <button
                 class="nav-link"
                 class:active={page.url.pathname.startsWith('/collections')}
                 onclick={() => goto('/collections')}
-                aria-label="Collections">Collections</button
+                aria-label="Collections"
             >
+                Collections
+            </button>
         </nav>
 
         <!-- Header actions -->

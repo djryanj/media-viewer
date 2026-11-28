@@ -456,8 +456,10 @@
                         class:active={activeTab === id}
                         role="tab"
                         aria-selected={activeTab === id}
-                        onclick={() => (activeTab = id)}>{label}</button
+                        onclick={() => (activeTab = id)}
                     >
+                        {label}
+                    </button>
                 {/each}
             </div>
 
@@ -493,12 +495,13 @@
                                                 stroke="currentColor"
                                                 stroke-width="2"
                                                 aria-hidden="true"
-                                                ><path
+                                            >
+                                                <path
                                                     d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
                                                 /><path
                                                     d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
-                                                /><line x1="1" y1="1" x2="23" y2="23" /></svg
-                                            >
+                                                /><line x1="1" y1="1" x2="23" y2="23" />
+                                            </svg>
                                         {:else}
                                             <svg
                                                 viewBox="0 0 24 24"
@@ -506,10 +509,11 @@
                                                 stroke="currentColor"
                                                 stroke-width="2"
                                                 aria-hidden="true"
-                                                ><path
-                                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
-                                                /><circle cx="12" cy="12" r="3" /></svg
                                             >
+                                                <path
+                                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                                                /><circle cx="12" cy="12" r="3" />
+                                            </svg>
                                         {/if}
                                     </button>
                                 </div>
@@ -538,12 +542,13 @@
                                                 stroke="currentColor"
                                                 stroke-width="2"
                                                 aria-hidden="true"
-                                                ><path
+                                            >
+                                                <path
                                                     d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
                                                 /><path
                                                     d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
-                                                /><line x1="1" y1="1" x2="23" y2="23" /></svg
-                                            >
+                                                /><line x1="1" y1="1" x2="23" y2="23" />
+                                            </svg>
                                         {:else}
                                             <svg
                                                 viewBox="0 0 24 24"
@@ -551,10 +556,11 @@
                                                 stroke="currentColor"
                                                 stroke-width="2"
                                                 aria-hidden="true"
-                                                ><path
-                                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
-                                                /><circle cx="12" cy="12" r="3" /></svg
                                             >
+                                                <path
+                                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                                                /><circle cx="12" cy="12" r="3" />
+                                            </svg>
                                         {/if}
                                     </button>
                                 </div>
@@ -585,12 +591,13 @@
                                                 stroke="currentColor"
                                                 stroke-width="2"
                                                 aria-hidden="true"
-                                                ><path
+                                            >
+                                                <path
                                                     d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"
                                                 /><path
                                                     d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"
-                                                /><line x1="1" y1="1" x2="23" y2="23" /></svg
-                                            >
+                                                /><line x1="1" y1="1" x2="23" y2="23" />
+                                            </svg>
                                         {:else}
                                             <svg
                                                 viewBox="0 0 24 24"
@@ -598,10 +605,11 @@
                                                 stroke="currentColor"
                                                 stroke-width="2"
                                                 aria-hidden="true"
-                                                ><path
-                                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
-                                                /><circle cx="12" cy="12" r="3" /></svg
                                             >
+                                                <path
+                                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                                                /><circle cx="12" cy="12" r="3" />
+                                            </svg>
                                         {/if}
                                     </button>
                                 </div>
@@ -670,24 +678,28 @@
                                                                 maxlength="50"
                                                                 aria-label="Passkey name"
                                                             />
-                                                            <button class="action-btn" type="submit"
-                                                                >Save</button
+                                                            <button
+                                                                class="action-btn"
+                                                                type="submit"
                                                             >
+                                                                Save
+                                                            </button>
                                                             <button
                                                                 class="action-btn"
                                                                 type="button"
                                                                 onclick={() =>
                                                                     (renamingPasskeyId = null)}
-                                                                >Cancel</button
                                                             >
+                                                                Cancel
+                                                            </button>
                                                         </form>
                                                     {:else}
                                                         <span class="passkey-name">{pk.name}</span>
-                                                        <span class="passkey-date"
-                                                            >Added {new Date(
+                                                        <span class="passkey-date">
+                                                            Added {new Date(
                                                                 pk.createdAt
-                                                            ).toLocaleDateString()}</span
-                                                        >
+                                                            ).toLocaleDateString()}
+                                                        </span>
                                                     {/if}
                                                 </div>
                                             </div>
@@ -695,13 +707,16 @@
                                                 <button
                                                     class="action-btn"
                                                     onclick={() => startRenamePasskey(pk)}
-                                                    aria-label="Rename {pk.name}">Rename</button
+                                                    aria-label="Rename {pk.name}"
                                                 >
+                                                    Rename
+                                                </button>
                                                 <button
                                                     class="action-btn danger"
                                                     onclick={() => deletePasskey(pk.id)}
-                                                    >Remove</button
                                                 >
+                                                    Remove
+                                                </button>
                                             {/if}
                                         </li>
                                     {/each}
@@ -765,9 +780,9 @@
                         <div class="toggle-row">
                             <div>
                                 <span class="toggle-label">Autoplay videos</span>
-                                <span class="toggle-desc"
-                                    >Automatically play videos when opened in the lightbox</span
-                                >
+                                <span class="toggle-desc">
+                                    Automatically play videos when opened in the lightbox
+                                </span>
                             </div>
                             <label class="switch" aria-label="Autoplay videos">
                                 <input type="checkbox" bind:checked={prefVideoAutoplay} />
@@ -777,9 +792,9 @@
                         <div class="toggle-row">
                             <div>
                                 <span class="toggle-label">Loop media</span>
-                                <span class="toggle-desc"
-                                    >Repeat videos and images when reaching the end</span
-                                >
+                                <span class="toggle-desc">
+                                    Repeat videos and images when reaching the end
+                                </span>
                             </div>
                             <label class="switch" aria-label="Loop media">
                                 <input type="checkbox" bind:checked={prefMediaLoop} />
@@ -793,9 +808,9 @@
                         <div class="toggle-row">
                             <div>
                                 <span class="toggle-label">Show clock in lightbox</span>
-                                <span class="toggle-desc"
-                                    >Display the current time in the top bar while viewing media</span
-                                >
+                                <span class="toggle-desc">
+                                    Display the current time in the top bar while viewing media
+                                </span>
                             </div>
                             <label class="switch" aria-label="Show clock in lightbox">
                                 <input type="checkbox" bind:checked={prefClockEnabled} />
@@ -815,9 +830,9 @@
                             <div class="toggle-row" style="margin-top: var(--spacing-3)">
                                 <div>
                                     <span class="toggle-label">Always keep clock visible</span>
-                                    <span class="toggle-desc"
-                                        >Keep clock visible even when other controls fade out</span
-                                    >
+                                    <span class="toggle-desc">
+                                        Keep clock visible even when other controls fade out
+                                    </span>
                                 </div>
                                 <label class="switch" aria-label="Always keep clock visible">
                                     <input type="checkbox" bind:checked={prefClockAlwaysVisible} />
@@ -825,9 +840,9 @@
                                 </label>
                             </div>
                         {/if}
-                        <button class="btn-primary" onclick={saveLibraryPrefs}
-                            >Save preferences</button
-                        >
+                        <button class="btn-primary" onclick={saveLibraryPrefs}>
+                            Save preferences
+                        </button>
                     </section>
 
                     <!-- Tags -->
@@ -888,24 +903,28 @@
                                                     <button
                                                         class="action-btn save"
                                                         onclick={() => commitRename(tag.name)}
-                                                        >Save</button
                                                     >
+                                                        Save
+                                                    </button>
                                                     <button
                                                         class="action-btn cancel"
                                                         onclick={() => (renamingTag = null)}
-                                                        >Cancel</button
                                                     >
+                                                        Cancel
+                                                    </button>
                                                 {:else}
                                                     <button
                                                         class="action-btn"
                                                         onclick={() => startRename(tag)}
-                                                        >Rename</button
                                                     >
+                                                        Rename
+                                                    </button>
                                                     <button
                                                         class="action-btn danger"
                                                         onclick={() => deleteTag(tag.name)}
-                                                        >Delete</button
                                                     >
+                                                        Delete
+                                                    </button>
                                                 {/if}
                                             </td>
                                         </tr>
@@ -949,17 +968,17 @@
                             <div class="stat-list">
                                 <div class="stat-row">
                                     <span class="stat-label">Thumbnails</span>
-                                    <span class="stat-value"
-                                        >{systemStatus.library.thumbnailCacheFiles.toLocaleString()} files
-                                        · {fmtBytes(systemStatus.library.thumbnailCacheBytes)}</span
-                                    >
+                                    <span class="stat-value">
+                                        {systemStatus.library.thumbnailCacheFiles.toLocaleString()} files
+                                        · {fmtBytes(systemStatus.library.thumbnailCacheBytes)}
+                                    </span>
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Transcode</span>
-                                    <span class="stat-value"
-                                        >{systemStatus.library.transcodeCacheFiles.toLocaleString()} files
-                                        · {fmtBytes(systemStatus.library.transcodeCacheBytes)}</span
-                                    >
+                                    <span class="stat-value">
+                                        {systemStatus.library.transcodeCacheFiles.toLocaleString()} files
+                                        · {fmtBytes(systemStatus.library.transcodeCacheBytes)}
+                                    </span>
                                 </div>
                             </div>
                         {:else}
@@ -984,8 +1003,9 @@
                                             system.reindex,
                                             'Reindex started'
                                         )}
-                                    >{systemLoading === 'reindex' ? 'Starting…' : 'Run now'}</button
                                 >
+                                    {systemLoading === 'reindex' ? 'Starting…' : 'Run now'}
+                                </button>
                             </div>
                             <div class="action-row">
                                 <div>
@@ -1001,14 +1021,16 @@
                                             system.rebuildThumbnails,
                                             'Thumbnail rebuild started'
                                         )}
-                                    >{systemLoading === 'thumbs' ? 'Starting…' : 'Rebuild'}</button
                                 >
+                                    {systemLoading === 'thumbs' ? 'Starting…' : 'Rebuild'}
+                                </button>
                             </div>
                             <div class="action-row">
                                 <div>
                                     <span class="action-label">Clear transcode cache</span>
-                                    <span class="action-desc">Delete cached HLS video segments</span
-                                    >
+                                    <span class="action-desc">
+                                        Delete cached HLS video segments
+                                    </span>
                                 </div>
                                 <button
                                     class="btn-danger"
@@ -1019,17 +1041,16 @@
                                             system.clearTranscodeCache,
                                             'Transcode cache cleared'
                                         )}
-                                    >{systemLoading === 'transcode'
-                                        ? 'Clearing…'
-                                        : 'Clear cache'}</button
                                 >
+                                    {systemLoading === 'transcode' ? 'Clearing…' : 'Clear cache'}
+                                </button>
                             </div>
                             <div class="action-row">
                                 <div>
                                     <span class="action-label">Run auto-tagger</span>
-                                    <span class="action-desc"
-                                        >Extract EXIF metadata tags from files</span
-                                    >
+                                    <span class="action-desc">
+                                        Extract EXIF metadata tags from files
+                                    </span>
                                 </div>
                                 <button
                                     class="btn-ghost"
@@ -1040,8 +1061,9 @@
                                             system.runAutoTagger,
                                             'Auto-tagger started'
                                         )}
-                                    >{systemLoading === 'autotag' ? 'Starting…' : 'Run now'}</button
                                 >
+                                    {systemLoading === 'autotag' ? 'Starting…' : 'Run now'}
+                                </button>
                             </div>
                         </div>
                     </section>
@@ -1060,15 +1082,15 @@
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Commit</span>
-                                    <span class="stat-value about-mono"
-                                        >{buildInfo.commit.slice(0, 7)}</span
-                                    >
+                                    <span class="stat-value about-mono">
+                                        {buildInfo.commit.slice(0, 7)}
+                                    </span>
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Runtime</span>
-                                    <span class="stat-value"
-                                        >{buildInfo.goVersion} · {buildInfo.os}/{buildInfo.arch}</span
-                                    >
+                                    <span class="stat-value">
+                                        {buildInfo.goVersion} · {buildInfo.os}/{buildInfo.arch}
+                                    </span>
                                 </div>
                             </div>
                         {/if}
@@ -1081,32 +1103,33 @@
                             <div class="stat-list">
                                 <div class="stat-row">
                                     <span class="stat-label">Total files</span>
-                                    <span class="stat-value">{lib.totalFiles.toLocaleString()}</span
-                                    >
+                                    <span class="stat-value">
+                                        {lib.totalFiles.toLocaleString()}
+                                    </span>
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Images</span>
-                                    <span class="stat-value"
-                                        >{lib.totalImages.toLocaleString()}</span
-                                    >
+                                    <span class="stat-value">
+                                        {lib.totalImages.toLocaleString()}
+                                    </span>
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Videos</span>
-                                    <span class="stat-value"
-                                        >{lib.totalVideos.toLocaleString()}</span
-                                    >
+                                    <span class="stat-value">
+                                        {lib.totalVideos.toLocaleString()}
+                                    </span>
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Folders</span>
-                                    <span class="stat-value"
-                                        >{lib.totalFolders.toLocaleString()}</span
-                                    >
+                                    <span class="stat-value">
+                                        {lib.totalFolders.toLocaleString()}
+                                    </span>
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Playlists</span>
-                                    <span class="stat-value"
-                                        >{lib.totalPlaylists.toLocaleString()}</span
-                                    >
+                                    <span class="stat-value">
+                                        {lib.totalPlaylists.toLocaleString()}
+                                    </span>
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Tags</span>
@@ -1114,16 +1137,16 @@
                                 </div>
                                 <div class="stat-row">
                                     <span class="stat-label">Favorites</span>
-                                    <span class="stat-value"
-                                        >{lib.totalFavorites.toLocaleString()}</span
-                                    >
+                                    <span class="stat-value">
+                                        {lib.totalFavorites.toLocaleString()}
+                                    </span>
                                 </div>
                                 {#if lib.lastIndexed}
                                     <div class="stat-row">
                                         <span class="stat-label">Last indexed</span>
-                                        <span class="stat-value"
-                                            >{new Date(lib.lastIndexed).toLocaleString()}</span
-                                        >
+                                        <span class="stat-value">
+                                            {new Date(lib.lastIndexed).toLocaleString()}
+                                        </span>
                                     </div>
                                 {/if}
                             </div>

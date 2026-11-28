@@ -217,9 +217,9 @@
                         }
                     }}
                 />
-                <button class="mt-add-btn" onclick={addNewTag} disabled={!newTagInput.trim()}
-                    >Add</button
-                >
+                <button class="mt-add-btn" onclick={addNewTag} disabled={!newTagInput.trim()}>
+                    Add
+                </button>
             </div>
         {/if}
     </div>

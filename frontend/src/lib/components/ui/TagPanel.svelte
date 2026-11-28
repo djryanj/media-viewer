@@ -134,8 +134,10 @@
                 type="button"
                 class="menu-close"
                 aria-label="Close tag actions"
-                onclick={() => (activeTag = null)}>×</button
+                onclick={() => (activeTag = null)}
             >
+                ×
+            </button>
         </div>
     {/if}
 

@@ -995,8 +995,10 @@
                             type="button"
                             class="lb-tag-done"
                             aria-label="Done editing tags"
-                            onclick={() => (tagsOpen = false)}>Done</button
+                            onclick={() => (tagsOpen = false)}
                         >
+                            Done
+                        </button>
                     </div>
                 {/if}
                 <TagPanel

@@ -23,9 +23,9 @@
         {#if i === parts.length - 1}
             <span class="crumb current" aria-current="page">{part.name}</span>
         {:else}
-            <button class="crumb" onclick={() => goto(`/?path=${encodeURIComponent(part.path)}`)}
-                >{part.name}</button
-            >
+            <button class="crumb" onclick={() => goto(`/?path=${encodeURIComponent(part.path)}`)}>
+                {part.name}
+            </button>
         {/if}
     {/each}
 </nav>
