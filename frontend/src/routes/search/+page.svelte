@@ -403,9 +403,9 @@
                                 {/if}
                             </div>
                             {#if s.type === 'tag' || s.type === 'tag-exclude'}
-                                <span class="page-sug-badge"
-                                    >{s.type === 'tag-exclude' ? 'exclude' : 'tag'}</span
-                                >
+                                <span class="page-sug-badge">
+                                    {s.type === 'tag-exclude' ? 'exclude' : 'tag'}
+                                </span>
                             {/if}
                         </button>
                     </li>
@@ -434,28 +434,36 @@
                         : isExcluded
                           ? 'Excluded — tap to clear'
                           : 'Tap to show only items with this tag'}
-                    onclick={() => cycleTagFilter(tag)}>{tag}</button
+                    onclick={() => cycleTagFilter(tag)}
                 >
+                    {tag}
+                </button>
                 {#if isIncluded || isExcluded}
                     <button
                         class="tag-pill-action remove"
                         onclick={() => applyTagFilter(tag, 'remove')}
                         aria-label="Remove {tag} filter"
-                        title="Remove filter">✕</button
+                        title="Remove filter"
                     >
+                        ✕
+                    </button>
                 {:else}
                     <button
                         class="tag-pill-action include"
                         onclick={() => applyTagFilter(tag, 'include')}
                         aria-label="Include {tag}"
-                        title="Show only items with this tag">+</button
+                        title="Show only items with this tag"
                     >
+                        +
+                    </button>
                     <button
                         class="tag-pill-action exclude"
                         onclick={() => applyTagFilter(tag, 'exclude')}
                         aria-label="Exclude {tag}"
-                        title="Hide items with this tag">−</button
+                        title="Hide items with this tag"
                     >
+                        −
+                    </button>
                 {/if}
             </div>
         {/each}

@@ -621,9 +621,9 @@
 
     <!-- Clock overlay -->
     {#if showClock && clockEnabled && clockTime}
-        <span class="vp-clock" class:always-visible={clockAlwaysVisible} aria-label="Current time"
-            >{clockTime}</span
-        >
+        <span class="vp-clock" class:always-visible={clockAlwaysVisible} aria-label="Current time">
+            {clockTime}
+        </span>
     {/if}
 
     <!-- Controls overlay -->
@@ -638,18 +638,18 @@
             aria-label={paused ? 'Play' : 'Pause'}
         >
             {#if paused}
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                    ><polygon points="5 3 19 12 5 21 5 3" /></svg
-                >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="5 3 19 12 5 21 5 3" />
+                </svg>
             {:else}
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                    ><rect x="6" y="4" width="4" height="16" /><rect
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <rect x="6" y="4" width="4" height="16" /><rect
                         x="14"
                         y="4"
                         width="4"
                         height="16"
-                    /></svg
-                >
+                    />
+                </svg>
             {/if}
         </button>
 
@@ -663,16 +663,16 @@
                 }}
                 aria-label="Previous"
             >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                    ><polygon points="19 20 9 12 19 4 19 20" /><line
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="19 20 9 12 19 4 19 20" /><line
                         x1="5"
                         y1="19"
                         x2="5"
                         y2="5"
                         stroke="currentColor"
                         stroke-width="2"
-                    /></svg
-                >
+                    />
+                </svg>
             </button>
         {/if}
         {#if showNav && onNext}
@@ -684,16 +684,16 @@
                 }}
                 aria-label="Next"
             >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                    ><polygon points="5 4 15 12 5 20 5 4" /><line
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <polygon points="5 4 15 12 5 20 5 4" /><line
                         x1="19"
                         y1="5"
                         x2="19"
                         y2="19"
                         stroke="currentColor"
                         stroke-width="2"
-                    /></svg
-                >
+                    />
+                </svg>
             </button>
         {/if}
 
@@ -741,18 +741,18 @@
                     aria-label={paused ? 'Play' : 'Pause'}
                 >
                     {#if paused}
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                            ><polygon points="5 3 19 12 5 21 5 3" /></svg
-                        >
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <polygon points="5 3 19 12 5 21 5 3" />
+                        </svg>
                     {:else}
-                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                            ><rect x="6" y="4" width="4" height="16" /><rect
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <rect x="6" y="4" width="4" height="16" /><rect
                                 x="14"
                                 y="4"
                                 width="4"
                                 height="16"
-                            /></svg
-                        >
+                            />
+                        </svg>
                     {/if}
                 </button>
 

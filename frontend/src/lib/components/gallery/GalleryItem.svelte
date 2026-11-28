@@ -347,16 +347,20 @@
                             e.stopPropagation();
                             e.preventDefault();
                             goto(`/search?q=${encodeURIComponent(tag)}`);
-                        }}>{tag}</span
+                        }}
                     >
+                        {tag}
+                    </span>
                 {/each}
                 {#if overflowCount > 0}
                     <button
                         class="item-tag more-tag"
                         type="button"
                         onclick={(e) => openTagPopover(e, e.currentTarget as HTMLElement)}
-                        aria-label="Show {overflowCount} more tags">+{overflowCount}</button
+                        aria-label="Show {overflowCount} more tags"
                     >
+                        +{overflowCount}
+                    </button>
                 {/if}
             </div>
         {/if}

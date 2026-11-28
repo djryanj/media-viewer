@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- chore(deps): update all non-major dependencies ([#718](https://github.com/djryanj/media-viewer/pull/718))
 - build(deps): bump golang.org/x/crypto from 0.58.0 to 0.59.0 ([#721](https://github.com/djryanj/media-viewer/pull/721))
 - build(deps): bump renovatebot/github-action from 46.3.11 to 46.3.15 ([#722](https://github.com/djryanj/media-viewer/pull/722))
 - build(deps): bump actions/setup-go from 7.0.0 to 7.1.0 ([#723](https://github.com/djryanj/media-viewer/pull/723))
