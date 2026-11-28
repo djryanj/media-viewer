@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- chore(deps): update github actions ([#706](https://github.com/djryanj/media-viewer/pull/706))
 - build(deps): bump mikepenz/release-changelog-builder-action from 6.4.0 to 6.5.0 ([#711](https://github.com/djryanj/media-viewer/pull/711))
 - chore(deps): update all non-major dependencies ([#718](https://github.com/djryanj/media-viewer/pull/718))
 - build(deps): bump golang.org/x/crypto from 0.58.0 to 0.59.0 ([#721](https://github.com/djryanj/media-viewer/pull/721))
