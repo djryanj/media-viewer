@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
 import { goto } from '$app/navigation';
-import { ApiError } from '$lib/api/client';
+import { ApiError } from '#lib/api/client.js';
 import LoginPage from '../../routes/login/+page.svelte';
 
 const mocks = vi.hoisted(() => ({
@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     auth: {
         webauthnAvailable: mocks.webauthnAvailable,
         webauthnLoginBegin: mocks.webauthnLoginBegin,
@@ -34,11 +34,11 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 
-vi.mock('$lib/stores/auth.svelte', () => ({
+vi.mock('#lib/stores/auth.svelte.js', () => ({
     authStore: { setupRequired: false, check: mocks.authCheck, login: vi.fn(), setup: vi.fn() }
 }));
 
-vi.mock('$lib/utils/webauthn', () => ({
+vi.mock('#lib/utils/webauthn.js', () => ({
     isWebAuthnSupported: mocks.isWebAuthnSupported,
     prepareGetOptions: mocks.prepareGetOptions
 }));

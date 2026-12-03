@@ -8,7 +8,7 @@
  *   handles proactive keepalive so sessions don't expire unexpectedly.
  */
 
-import { auth as authApi } from '$lib/api/client';
+import { auth as authApi } from '#lib/api/client.js';
 
 const KEEPALIVE_INTERVAL_MS = 2 * 60 * 1000; // 2 min
 const INACTIVITY_THRESHOLD_MS = 4 * 60 * 1000; // 4 min: skip keepalive if idle longer

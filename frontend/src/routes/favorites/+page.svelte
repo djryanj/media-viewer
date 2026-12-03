@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { favorites as favApi } from '$lib/api/client';
-    import type { MediaFile } from '$lib/api/types';
-    import Gallery from '$lib/components/gallery/Gallery.svelte';
+    import { favorites as favApi } from '#lib/api/client.js';
+    import type { MediaFile } from '#lib/api/types.js';
+    import Gallery from '#lib/components/gallery/Gallery.svelte';
 
     let items: MediaFile[] = $state([]);
     let loading = $state(true);

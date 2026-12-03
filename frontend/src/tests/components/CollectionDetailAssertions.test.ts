@@ -27,7 +27,7 @@ const { getDetailMock } = vi.hoisted(() => {
     };
 });
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     media: { list: vi.fn() },
     collections: {
         get: getDetailMock,
@@ -49,16 +49,16 @@ vi.mock('$lib/api/client', () => ({
         related: vi.fn().mockResolvedValue([])
     }
 }));
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: { open: false, show: vi.fn(), close: vi.fn(), extendItems: vi.fn() }
 }));
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 
 // Real galleryStore on purpose: the bug is in how the page feeds it.
-import { galleryStore } from '$lib/stores/gallery.svelte';
-import { lightboxStore } from '$lib/stores/lightbox.svelte';
+import { galleryStore } from '#lib/stores/gallery.svelte.js';
+import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
 import CollectionDetailPage from '../../routes/collections/[id]/+page.svelte';
 
 describe('Collection detail — desktop selection & removal (reported issues)', () => {

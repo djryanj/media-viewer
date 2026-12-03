@@ -10,7 +10,7 @@ vi.mock('$app/state', () => ({ page: { params: { id: '1' } } }));
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     collections: {
         get: vi.fn().mockResolvedValue({
             id: 1,
@@ -48,7 +48,7 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         selectionMode: false,
         selectedCount: 0,
@@ -68,11 +68,11 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
     }
 }));
 
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: { open: false, show: vi.fn(), close: vi.fn() }
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 

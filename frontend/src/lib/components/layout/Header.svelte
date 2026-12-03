@@ -1,10 +1,10 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
-    import { authStore } from '$lib/stores/auth.svelte';
-    import { settingsStore } from '$lib/stores/settings.svelte';
-    import { lightboxStore } from '$lib/stores/lightbox.svelte';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { authStore } from '#lib/stores/auth.svelte.js';
+    import { settingsStore } from '#lib/stores/settings.svelte.js';
+    import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
     import SearchBar from '../ui/SearchBar.svelte';
 
     let searchBarRef = $state<{ focus: () => void } | undefined>(undefined);

@@ -1,9 +1,9 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
     import { untrack } from 'svelte';
-    import { tags as tagsApi } from '$lib/api/client';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
+    import { tags as tagsApi } from '#lib/api/client.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
 
     let {
         allTags,

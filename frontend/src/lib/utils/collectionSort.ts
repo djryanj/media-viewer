@@ -1,4 +1,4 @@
-import type { MediaFile } from '$lib/api/types';
+import type { MediaFile } from '#lib/api/types.js';
 
 /**
  * Stable grouped sort: re-inserts collection items (in their collection-defined

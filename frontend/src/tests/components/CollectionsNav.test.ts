@@ -6,21 +6,21 @@ const { pageMock } = vi.hoisted(() => ({ pageMock: { url: { pathname: '/' } } })
 
 vi.mock('$app/state', () => ({ page: pageMock }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: { path: '/', navigate: vi.fn(), sort: 'name', order: 'asc', favorites: [] }
 }));
-vi.mock('$lib/stores/auth.svelte', () => ({
+vi.mock('#lib/stores/auth.svelte.js', () => ({
     authStore: { user: null, loading: false }
 }));
-vi.mock('$lib/stores/settings.svelte', () => ({
+vi.mock('#lib/stores/settings.svelte.js', () => ({
     settingsStore: { open: false, show: vi.fn() }
 }));
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: { open: false }
 }));
 
-import Header from '$lib/components/layout/Header.svelte';
-import BottomNav from '$lib/components/layout/BottomNav.svelte';
+import Header from '#lib/components/layout/Header.svelte';
+import BottomNav from '#lib/components/layout/BottomNav.svelte';
 
 describe('Desktop nav — Collections replaces Favorites', () => {
     it('shows a Collections link in the desktop nav', () => {

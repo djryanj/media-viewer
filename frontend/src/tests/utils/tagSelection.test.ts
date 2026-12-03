@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tallyTags, diffTags } from '$lib/utils/tagSelection';
+import { tallyTags, diffTags } from '#lib/utils/tagSelection.js';
 
 describe('tallyTags', () => {
     it('returns nothing for no items', () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import GalleryToolbar from '$lib/components/gallery/GalleryToolbar.svelte';
-import { tagClipboard } from '$lib/stores/tagClipboard.svelte';
+import GalleryToolbar from '#lib/components/gallery/GalleryToolbar.svelte';
+import { tagClipboard } from '#lib/stores/tagClipboard.svelte.js';
 
 const mockStore = vi.hoisted(() => ({
     selectionMode: false,
@@ -19,11 +19,11 @@ const mockStore = vi.hoisted(() => ({
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: mockStore
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     favorites: { bulkAdd: vi.fn(), bulkRemove: vi.fn() },
     tags: {
         bulkAdd: vi.fn().mockResolvedValue({ success: 2, failed: 0 }),
@@ -35,7 +35,7 @@ vi.mock('$lib/api/client', () => ({
     collections: { list: vi.fn().mockResolvedValue([]), memberships: vi.fn().mockResolvedValue({}) }
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 
@@ -298,7 +298,7 @@ describe('GalleryToolbar — bulk tagging', () => {
 
     beforeEach(async () => {
         vi.clearAllMocks();
-        const { tags } = await import('$lib/api/client');
+        const { tags } = await import('#lib/api/client.js');
         vi.mocked(tags.bulkAdd).mockResolvedValue({ success: 2, failed: 0 });
         vi.mocked(tags.bulkRemove).mockResolvedValue({ success: 2, failed: 0 });
         mockStore.selectionMode = true;
@@ -322,7 +322,7 @@ describe('GalleryToolbar — bulk tagging', () => {
     });
 
     it('adds a tag to every selected item in one bulk call', async () => {
-        const { tags } = await import('$lib/api/client');
+        const { tags } = await import('#lib/api/client.js');
         await openTagPanel();
         const input = screen.getByRole('combobox', { name: 'Tag input' });
         await fireEvent.input(input, { target: { value: 'new' } });
@@ -337,7 +337,7 @@ describe('GalleryToolbar — bulk tagging', () => {
     });
 
     it('the quick paste button adds the clipboard tags in one bulk call', async () => {
-        const { tags } = await import('$lib/api/client');
+        const { tags } = await import('#lib/api/client.js');
         tagClipboard.copy(['p', 'both']);
         render(GalleryToolbar);
         await fireEvent.click(screen.getByRole('button', { name: 'Paste tags to selected' }));

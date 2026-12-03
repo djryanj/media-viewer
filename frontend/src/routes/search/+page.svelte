@@ -2,12 +2,12 @@
     import { onDestroy, onMount } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import { media } from '$lib/api/client';
-    import { lightboxStore } from '$lib/stores/lightbox.svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
-    import type { MediaFile, SearchSuggestion } from '$lib/api/types';
-    import Gallery from '$lib/components/gallery/Gallery.svelte';
-    import GalleryToolbar from '$lib/components/gallery/GalleryToolbar.svelte';
+    import { media } from '#lib/api/client.js';
+    import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import type { MediaFile, SearchSuggestion } from '#lib/api/types.js';
+    import Gallery from '#lib/components/gallery/Gallery.svelte';
+    import GalleryToolbar from '#lib/components/gallery/GalleryToolbar.svelte';
 
     const PAGE_SIZE = 100;
 

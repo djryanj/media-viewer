@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { toastStore } from '$lib/stores/toast.svelte';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
 </script>
 
 <div class="toast-container" role="status" aria-live="polite" aria-atomic="false">

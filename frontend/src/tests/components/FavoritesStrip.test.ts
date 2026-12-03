@@ -1,20 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { tick } from 'svelte';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import FavoritesStrip from '$lib/components/gallery/FavoritesStrip.svelte';
-import type { MediaFile } from '$lib/api/types';
+import FavoritesStrip from '#lib/components/gallery/FavoritesStrip.svelte';
+import type { MediaFile } from '#lib/api/types.js';
 
 vi.mock('$app/navigation', () => ({
     goto: vi.fn()
 }));
 
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: {
         show: vi.fn()
     }
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         addFavorite: vi.fn(),
         setFavorites: vi.fn(),
@@ -23,14 +23,14 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
     }
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     favorites: {
         order: vi.fn().mockResolvedValue(undefined),
         remove: vi.fn().mockResolvedValue(undefined)
     }
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: {
         error: vi.fn(),
         success: vi.fn()
@@ -38,9 +38,9 @@ vi.mock('$lib/stores/toast.svelte', () => ({
 }));
 
 import { goto } from '$app/navigation';
-import { lightboxStore } from '$lib/stores/lightbox.svelte';
-import { galleryStore } from '$lib/stores/gallery.svelte';
-import { favorites as favApi } from '$lib/api/client';
+import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+import { galleryStore } from '#lib/stores/gallery.svelte.js';
+import { favorites as favApi } from '#lib/api/client.js';
 
 function makeItem(
     overrides: Partial<MediaFile> & Pick<MediaFile, 'id' | 'name' | 'path' | 'type'>

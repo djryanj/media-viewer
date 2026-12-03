@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
-import CollectionsPanel from '$lib/components/lightbox/CollectionsPanel.svelte';
-import type { Collection } from '$lib/api/types';
+import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
+import type { Collection } from '#lib/api/types.js';
 
 const mocks = vi.hoisted(() => ({
     list: vi.fn(),
@@ -11,8 +11,8 @@ const mocks = vi.hoisted(() => ({
     create: vi.fn()
 }));
 
-vi.mock('$lib/api/client', async (importOriginal) => {
-    const { ApiError } = await importOriginal<typeof import('$lib/api/client')>();
+vi.mock('#lib/api/client.js', async (importOriginal) => {
+    const { ApiError } = await importOriginal<typeof import('#lib/api/client.js')>();
     return {
         ApiError,
         collections: {
@@ -25,12 +25,12 @@ vi.mock('$lib/api/client', async (importOriginal) => {
     };
 });
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 
-import { ApiError } from '$lib/api/client';
-import { toastStore } from '$lib/stores/toast.svelte';
+import { ApiError } from '#lib/api/client.js';
+import { toastStore } from '#lib/stores/toast.svelte.js';
 
 function makeCollection(id: number, name: string, itemCount = 0): Collection {
     return { id, name, itemCount, createdAt: '', updatedAt: '' };

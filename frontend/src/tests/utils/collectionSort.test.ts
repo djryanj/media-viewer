@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { stableGroupedSort } from '$lib/utils/collectionSort';
-import type { MediaFile } from '$lib/api/types';
+import { stableGroupedSort } from '#lib/utils/collectionSort.js';
+import type { MediaFile } from '#lib/api/types.js';
 
 function makeItem(name: string, type: 'image' | 'folder' = 'image'): MediaFile {
     return {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import SearchBar from '$lib/components/ui/SearchBar.svelte';
-import type { SearchSuggestion } from '$lib/api/types';
+import SearchBar from '#lib/components/ui/SearchBar.svelte';
+import type { SearchSuggestion } from '#lib/api/types.js';
 
 const mockSuggest = vi.hoisted(() => vi.fn().mockResolvedValue([]));
 
@@ -9,7 +9,7 @@ vi.mock('$app/navigation', () => ({
     goto: vi.fn()
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     media: {
         suggest: mockSuggest
     }

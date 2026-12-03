@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount, onDestroy, tick } from 'svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
-    import { media as mediaApi } from '$lib/api/client';
-    import type { SummaryGroup } from '$lib/api/types';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { media as mediaApi } from '#lib/api/client.js';
+    import type { SummaryGroup } from '#lib/api/types.js';
 
     // ── Scroll tracking ──────────────────────────────────────────────────────
     let scrubberEl: HTMLElement | undefined = $state();

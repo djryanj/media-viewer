@@ -1,14 +1,14 @@
 <script lang="ts">
-    import { auth, tags as tagsApi, system, version as versionApi } from '$lib/api/client';
-    import type { Tag, SystemStatus, BuildInfo } from '$lib/api/types';
+    import { auth, tags as tagsApi, system, version as versionApi } from '#lib/api/client.js';
+    import type { Tag, SystemStatus, BuildInfo } from '#lib/api/types.js';
     import {
         isWebAuthnSupported,
         prepareCreateOptions,
         serializeCreateCredential
-    } from '$lib/utils/webauthn';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import { settingsStore } from '$lib/stores/settings.svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
+    } from '#lib/utils/webauthn.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import { settingsStore } from '#lib/stores/settings.svelte.js';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
 
     function close() {
         settingsStore.hide();

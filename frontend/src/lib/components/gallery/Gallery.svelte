@@ -1,12 +1,12 @@
 <script lang="ts">
     import { onDestroy, tick } from 'svelte';
-    import type { MediaFile } from '$lib/api/types';
+    import type { MediaFile } from '#lib/api/types.js';
     import GalleryItem from './GalleryItem.svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
-    import { lightboxStore } from '$lib/stores/lightbox.svelte';
-    import { favorites as favApi } from '$lib/api/client';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import CollectionsPanel from '$lib/components/lightbox/CollectionsPanel.svelte';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+    import { favorites as favApi } from '#lib/api/client.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
     import GalleryContextMenu from './GalleryContextMenu.svelte';
 
     let {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import GalleryContextMenu from '$lib/components/gallery/GalleryContextMenu.svelte';
-import type { MediaFile } from '$lib/api/types';
+import GalleryContextMenu from '#lib/components/gallery/GalleryContextMenu.svelte';
+import type { MediaFile } from '#lib/api/types.js';
 
 const mocks = vi.hoisted(() => ({
     getForFile: vi.fn(),
@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     toastError: vi.fn()
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     tags: {
         getForFile: mocks.getForFile,
         setForFile: mocks.setForFile,
@@ -25,7 +25,7 @@ vi.mock('$lib/api/client', () => ({
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: mocks.toastError }
 }));
 

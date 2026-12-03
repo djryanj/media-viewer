@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('$app/state', () => ({ page: { params: { id: '1' } } }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     collections: {
         get: vi.fn().mockImplementation(() => Promise.resolve(mocks.detail())),
         rename: vi.fn(),
@@ -54,7 +54,7 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         selectionMode: false,
         selectedCount: 0,
@@ -73,17 +73,17 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
         getSelectedItems: vi.fn().mockReturnValue([])
     }
 }));
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: { open: false, show: vi.fn(), close: vi.fn() }
 }));
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 
 import CollectionDetailPage from '../../routes/collections/[id]/+page.svelte';
-import CollectionsPanel from '$lib/components/lightbox/CollectionsPanel.svelte';
-import GalleryItem from '$lib/components/gallery/GalleryItem.svelte';
-import { toastStore } from '$lib/stores/toast.svelte';
+import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
+import GalleryItem from '#lib/components/gallery/GalleryItem.svelte';
+import { toastStore } from '#lib/stores/toast.svelte.js';
 
 function names(container: HTMLElement): string[] {
     return [...container.querySelectorAll('.reorder-name')].map((e) => e.textContent ?? '');

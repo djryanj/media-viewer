@@ -14,7 +14,7 @@ vi.mock('$app/state', () => ({ page: { url: { searchParams: mockSearchParams } a
 vi.mock('$app/navigation', () => ({ goto: gotoMock }));
 
 // Mock media search returning items with tags
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     media: {
         search: vi.fn().mockResolvedValue({
             items: [
@@ -54,11 +54,11 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: { open: false, show: vi.fn(), close: vi.fn(), extendItems: vi.fn() }
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         selectionMode: false,
         selectedCount: 0,
@@ -85,7 +85,7 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
     }
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 
@@ -146,7 +146,7 @@ describe('Search page — tag filtering UI', () => {
     });
 
     it('shows no filter bar when there are no results', async () => {
-        const { media } = await import('$lib/api/client');
+        const { media } = await import('#lib/api/client.js');
         (media.search as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
             items: [],
             totalItems: 0

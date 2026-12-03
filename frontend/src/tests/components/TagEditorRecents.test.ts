@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/svelte';
-import TagEditor from '$lib/components/ui/TagEditor.svelte';
-import type { Tag } from '$lib/api/types';
+import TagEditor from '#lib/components/ui/TagEditor.svelte';
+import type { Tag } from '#lib/api/types.js';
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     tags: {
         list: vi.fn().mockResolvedValue([]),
         related: vi.fn().mockResolvedValue([])

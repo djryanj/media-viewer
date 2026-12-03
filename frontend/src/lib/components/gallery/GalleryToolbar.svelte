@@ -1,13 +1,13 @@
 <script lang="ts">
     import { tick } from 'svelte';
-    import { galleryStore, type TypeFilter } from '$lib/stores/gallery.svelte';
-    import { favorites, tags, collections as collectionsApi } from '$lib/api/client';
-    import { collectionEvents } from '$lib/stores/collectionEvents';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import { tagClipboard } from '$lib/stores/tagClipboard.svelte';
-    import TagPanel from '$lib/components/ui/TagPanel.svelte';
-    import CollectionsPanel from '$lib/components/lightbox/CollectionsPanel.svelte';
-    import MergeTagsModal from '$lib/components/gallery/MergeTagsModal.svelte';
+    import { galleryStore, type TypeFilter } from '#lib/stores/gallery.svelte.js';
+    import { favorites, tags, collections as collectionsApi } from '#lib/api/client.js';
+    import { collectionEvents } from '#lib/stores/collectionEvents.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import { tagClipboard } from '#lib/stores/tagClipboard.svelte.js';
+    import TagPanel from '#lib/components/ui/TagPanel.svelte';
+    import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
+    import MergeTagsModal from '#lib/components/gallery/MergeTagsModal.svelte';
 
     /** When set, the toolbar is showing this collection's contents and offers direct removal. */
     let { collectionId }: { collectionId?: number } = $props();

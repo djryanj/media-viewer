@@ -1,6 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import type { PathPart } from '$lib/api/types';
+    import type { PathPart } from '#lib/api/types.js';
 
     let { parts }: { parts: PathPart[] } = $props();
 </script>

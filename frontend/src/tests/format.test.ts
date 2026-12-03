@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatBytes, formatDuration } from '$lib/utils/format';
+import { formatBytes, formatDuration } from '#lib/utils/format.js';
 
 describe('formatBytes', () => {
     it('formats 0 bytes', () => {

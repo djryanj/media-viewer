@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { auth } from '$lib/api/client';
+import { auth } from '#lib/api/client.js';
 
 // Helpers to build a minimal fetch mock that returns a JSON body.
 function mockFetchOk(body: unknown) {

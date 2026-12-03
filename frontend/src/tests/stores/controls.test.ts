@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { controlsStore } from '$lib/stores/controls.svelte';
+import { controlsStore } from '#lib/stores/controls.svelte.js';
 
 describe('controlsStore', () => {
     beforeEach(() => controlsStore.reset());

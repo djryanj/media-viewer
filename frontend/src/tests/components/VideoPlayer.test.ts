@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import VideoPlayer from '$lib/components/lightbox/VideoPlayer.svelte';
+import VideoPlayer from '#lib/components/lightbox/VideoPlayer.svelte';
 
 // Hls.isSupported is made configurable so tests can route through loadViaHls
 // (where the component awaits the HLS session fetch) instead of loadDirect

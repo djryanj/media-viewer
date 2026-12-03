@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { favorites as favApi } from '$lib/api/client';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import { lightboxStore } from '$lib/stores/lightbox.svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
+    import { favorites as favApi } from '#lib/api/client.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
     import { goto } from '$app/navigation';
-    import type { MediaFile } from '$lib/api/types';
+    import type { MediaFile } from '#lib/api/types.js';
 
     let { items }: { items: MediaFile[] } = $props();
 

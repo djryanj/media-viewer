@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import TagPanel from '$lib/components/ui/TagPanel.svelte';
-import { tagClipboard } from '$lib/stores/tagClipboard.svelte';
+import TagPanel from '#lib/components/ui/TagPanel.svelte';
+import { tagClipboard } from '#lib/stores/tagClipboard.svelte.js';
 
 const mocks = vi.hoisted(() => ({
     add: vi.fn(),
@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
     toastError: vi.fn()
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     tags: {
         add: mocks.add,
         remove: mocks.remove,
@@ -23,7 +23,7 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 vi.mock('$app/navigation', () => ({ goto: mocks.goto }));
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: mocks.toastError, success: vi.fn(), show: vi.fn() }
 }));
 

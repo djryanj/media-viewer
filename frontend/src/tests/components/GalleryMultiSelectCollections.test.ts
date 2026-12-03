@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent, waitFor } from '@testing-library/svelte';
 
 // Fixtures
-import type { MediaFile } from '$lib/api/types';
+import type { MediaFile } from '#lib/api/types.js';
 
 function img(name: string): MediaFile {
     return {
@@ -21,7 +21,7 @@ const { membershipsMock, collectionsListMock } = vi.hoisted(() => ({
     collectionsListMock: vi.fn().mockResolvedValue([])
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     media: { list: vi.fn() },
     favorites: { add: vi.fn(), remove: vi.fn() },
     tags: {
@@ -38,17 +38,17 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: { open: false, show: vi.fn(), close: vi.fn(), extendItems: vi.fn() }
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 
 // Use a real-ish gallery store mock with selection tracking
 const selectedPaths = new Set<string>();
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         get selectionMode() {
             return selectedPaths.size > 0;
@@ -81,7 +81,7 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
     }
 }));
 
-import Gallery from '$lib/components/gallery/Gallery.svelte';
+import Gallery from '#lib/components/gallery/Gallery.svelte';
 
 const items = [img('alpha.jpg'), img('beta.jpg'), img('gamma.jpg')];
 

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import { tick } from 'svelte';
-import Lightbox from '$lib/components/lightbox/Lightbox.svelte';
-import { lightboxStore } from '$lib/stores/lightbox.svelte';
-import { controlsStore } from '$lib/stores/controls.svelte';
-import type { MediaFile } from '$lib/api/types';
+import Lightbox from '#lib/components/lightbox/Lightbox.svelte';
+import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+import { controlsStore } from '#lib/stores/controls.svelte.js';
+import type { MediaFile } from '#lib/api/types.js';
 
 const nav = vi.hoisted(() => ({ goto: vi.fn() }));
 const tagApi = vi.hoisted(() => ({ add: vi.fn(), remove: vi.fn(), setForFile: vi.fn() }));
@@ -23,7 +23,7 @@ vi.mock('hls.js', () => ({
     }
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     favorites: { add: vi.fn(), remove: vi.fn() },
     tags: {
         ...tagApi,
@@ -36,7 +36,7 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         selected: new Set<string>(),
         items: [],
@@ -46,7 +46,7 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
     }
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 

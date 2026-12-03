@@ -24,9 +24,9 @@
 -->
 <script lang="ts">
     import { onMount } from 'svelte';
-    import { tags as tagsApi } from '$lib/api/client';
-    import type { Tag, RelatedTagSuggestion } from '$lib/api/types';
-    import { tagClipboard } from '$lib/stores/tagClipboard.svelte';
+    import { tags as tagsApi } from '#lib/api/client.js';
+    import type { Tag, RelatedTagSuggestion } from '#lib/api/types.js';
+    import { tagClipboard } from '#lib/stores/tagClipboard.svelte.js';
 
     let {
         tags = [],

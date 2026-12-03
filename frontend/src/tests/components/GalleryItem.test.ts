@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/svelte';
-import GalleryItem from '$lib/components/gallery/GalleryItem.svelte';
-import type { MediaFile } from '$lib/api/types';
+import GalleryItem from '#lib/components/gallery/GalleryItem.svelte';
+import type { MediaFile } from '#lib/api/types.js';
 
 vi.mock('$app/navigation', () => ({
     goto: vi.fn()
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         isDragging: false,
         toggleSelection: vi.fn()
@@ -15,7 +15,7 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
 }));
 
 // lazyLoad action: the src never actually loads in happy-dom so stub it out
-vi.mock('$lib/utils/intersection', () => ({
+vi.mock('#lib/utils/intersection.js', () => ({
     lazyLoad: () => ({ destroy: () => {} })
 }));
 

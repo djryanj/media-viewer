@@ -2,16 +2,16 @@
     import { page } from '$app/state';
     import { onMount, onDestroy, tick } from 'svelte';
     import { goto } from '$app/navigation';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
-    import { lightboxStore } from '$lib/stores/lightbox.svelte';
-    import { settingsStore } from '$lib/stores/settings.svelte';
-    import { createPullToRefresh } from '$lib/utils/pullToRefresh';
-    import type { PathPart } from '$lib/api/types';
-    import Gallery from '$lib/components/gallery/Gallery.svelte';
-    import Breadcrumb from '$lib/components/gallery/Breadcrumb.svelte';
-    import GalleryToolbar from '$lib/components/gallery/GalleryToolbar.svelte';
-    import FavoritesStrip from '$lib/components/gallery/FavoritesStrip.svelte';
-    import GalleryScrubber from '$lib/components/gallery/GalleryScrubber.svelte';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+    import { settingsStore } from '#lib/stores/settings.svelte.js';
+    import { createPullToRefresh } from '#lib/utils/pullToRefresh.js';
+    import type { PathPart } from '#lib/api/types.js';
+    import Gallery from '#lib/components/gallery/Gallery.svelte';
+    import Breadcrumb from '#lib/components/gallery/Breadcrumb.svelte';
+    import GalleryToolbar from '#lib/components/gallery/GalleryToolbar.svelte';
+    import FavoritesStrip from '#lib/components/gallery/FavoritesStrip.svelte';
+    import GalleryScrubber from '#lib/components/gallery/GalleryScrubber.svelte';
 
     // Navigate whenever the ?path= query param changes; save + restore scroll.
     $effect(() => {
