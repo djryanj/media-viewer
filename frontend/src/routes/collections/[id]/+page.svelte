@@ -53,13 +53,6 @@
         }
     }
 
-    // Reorder state
-    let reorderMode = $state(false);
-    let reorderedItems = $state<MediaFile[]>([]);
-    let savingOrder = $state(false);
-    let dragFromIdx = $state(-1);
-    let dragOverIdx = $state(-1);
-
     // Keep galleryStore in sync so selectAll(), range select, getSelectedItems()
     // and GalleryToolbar bulk actions operate on this collection's items.
     $effect(() => {
@@ -69,9 +62,31 @@
     const unsubscribeRemoved = collectionEvents.onRemoved((collectionId, paths) => {
         if (collectionId !== id || !detail) return;
         const gone = new Set(paths);
-        const items = detail.items.filter((i) => !gone.has(i.path));
+        const previous = detail.items;
+        const items = previous.filter((i) => !gone.has(i.path));
+        if (items.length === previous.length) return;
         detail = { ...detail, items, itemCount: items.length };
+        const n = previous.length - items.length;
+        toastStore.success(`Removed ${n} item${n === 1 ? '' : 's'} from collection`, {
+            action: { label: 'Undo', onclick: () => undoRemoval(paths, previous) }
+        });
     });
+
+    /** Put removed items back, in the order they had before. */
+    async function undoRemoval(paths: string[], previous: MediaFile[]) {
+        try {
+            await collectionsApi.addItems(id, paths);
+            const fresh = await collectionsApi.get(id);
+            detail = fresh;
+            confirmedItems = fresh.items;
+            const byPath = new Map(fresh.items.map((i) => [i.path, i]));
+            const restored = previous.flatMap((i) => byPath.get(i.path) ?? []);
+            const placed = new Set(restored.map((i) => i.path));
+            applyOrder([...restored, ...fresh.items.filter((i) => !placed.has(i.path))]);
+        } catch {
+            toastStore.error('Failed to undo');
+        }
+    }
 
     onDestroy(() => {
         unsubscribeRemoved();
@@ -90,72 +105,69 @@
         }
     });
 
-    function enterReorder() {
-        reorderedItems = [...(detail?.items ?? [])];
-        reorderMode = true;
-    }
+    // ── Reordering ───────────────────────────────────────────────────────────
+    // Items are dragged in the grid itself (see Gallery `reorderable`). The new
+    // order is applied immediately and saved in the background. Saves are
+    // serialized and coalesced: while one is in flight, further changes just
+    // mark the order dirty and the latest order is sent next. If a save fails,
+    // the view goes back to the last order the server confirmed.
+    let confirmedItems: MediaFile[] = [];
+    let saveDirty = false;
+    let saveRunning = false;
 
-    function cancelReorder() {
-        reorderMode = false;
-        reorderedItems = [];
-        dragFromIdx = -1;
-        dragOverIdx = -1;
-    }
+    $effect(() => {
+        // Whenever the collection is (re)loaded or items are removed, that is the truth.
+        if (!saveRunning && !saveDirty && detail) confirmedItems = detail.items;
+    });
 
-    async function saveOrder() {
-        if (!detail) return;
-        savingOrder = true;
+    async function flushOrder() {
+        if (saveRunning) return;
+        saveRunning = true;
         try {
-            await collectionsApi.reorder(
-                id,
-                reorderedItems.map((i) => i.path)
-            );
-            detail = { ...detail, items: reorderedItems };
-            reorderMode = false;
-        } catch {
-            toastStore.error('Failed to save order');
+            while (saveDirty && detail) {
+                saveDirty = false;
+                const snapshot = detail.items;
+                try {
+                    await collectionsApi.reorder(
+                        id,
+                        snapshot.map((i) => i.path)
+                    );
+                    confirmedItems = snapshot;
+                } catch {
+                    saveDirty = false;
+                    toastStore.error('Failed to save order');
+                    // Keep removals that happened meanwhile; only undo the ordering.
+                    const present = new Set(detail.items.map((i) => i.path));
+                    detail = {
+                        ...detail,
+                        items: confirmedItems.filter((i) => present.has(i.path))
+                    };
+                    break;
+                }
+            }
         } finally {
-            savingOrder = false;
+            saveRunning = false;
         }
+    }
+
+    function applyOrder(items: MediaFile[]) {
+        if (!detail) return;
+        detail = { ...detail, items };
+        saveDirty = true;
+        void flushOrder();
+    }
+
+    function handleReorder(from: number, to: number) {
+        if (!detail) return;
+        const items = [...detail.items];
+        const [moved] = items.splice(from, 1);
+        items.splice(to, 0, moved);
+        applyOrder(items);
     }
 
     function reverseOrder() {
-        reorderedItems = [...reorderedItems].reverse();
-    }
-
-    function moveItem(fromIdx: number, toIdx: number) {
-        const arr = [...reorderedItems];
-        const [moved] = arr.splice(fromIdx, 1);
-        arr.splice(toIdx, 0, moved);
-        reorderedItems = arr;
-    }
-
-    // HTML5 drag-and-drop handlers
-    function handleDragStart(e: DragEvent, idx: number) {
-        dragFromIdx = idx;
-        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-    }
-
-    function handleDragOver(e: DragEvent, idx: number) {
-        e.preventDefault();
-        dragOverIdx = idx;
-    }
-
-    function handleDrop(e: DragEvent, dropIdx: number) {
-        e.preventDefault();
-        if (dragFromIdx === -1 || dragFromIdx === dropIdx) {
-            dragFromIdx = -1;
-            dragOverIdx = -1;
-            return;
-        }
-        moveItem(dragFromIdx, dropIdx);
-        dragFromIdx = -1;
-        dragOverIdx = -1;
-    }
-
-    function handleDragEnd() {
-        dragFromIdx = -1;
-        dragOverIdx = -1;
+        if (!detail) return;
+        applyOrder([...detail.items].reverse());
     }
 </script>
 
@@ -204,12 +216,31 @@
         {:else}
             <h2 class="page-title">{detail.name}</h2>
             <span class="page-count">{detail.items.length} items</span>
-            {#if !reorderMode}
+            <button
+                class="action-btn icon-btn"
+                onclick={startRename}
+                aria-label="Rename collection"
+                title="Rename"
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                </svg>
+            </button>
+            {#if detail.items.length > 1}
                 <button
                     class="action-btn icon-btn"
-                    onclick={startRename}
-                    aria-label="Rename collection"
-                    title="Rename"
+                    onclick={reverseOrder}
+                    aria-label="Reverse order"
+                    title="Reverse the order of all items"
                 >
                     <svg
                         viewBox="0 0 24 24"
@@ -220,51 +251,32 @@
                         stroke-linejoin="round"
                         aria-hidden="true"
                     >
-                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                        <path d="M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4" />
                     </svg>
-                </button>
-                {#if detail.items.length > 1}
-                    <button class="action-btn" onclick={enterReorder}>Reorder</button>
-                {/if}
-                <button
-                    class="action-btn icon-btn icon-btn--danger"
-                    onclick={deleteCollection}
-                    disabled={deleting}
-                    aria-label="Delete collection"
-                    title="Delete collection"
-                >
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        aria-hidden="true"
-                    >
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                        <path d="M10 11v6M14 11v6" />
-                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                    </svg>
-                </button>
-            {:else}
-                <button
-                    class="action-btn action-btn--cancel"
-                    onclick={cancelReorder}
-                    disabled={savingOrder}
-                >
-                    Cancel
-                </button>
-                <button
-                    class="action-btn action-btn--save"
-                    onclick={saveOrder}
-                    disabled={savingOrder}
-                >
-                    {savingOrder ? 'Saving…' : 'Save'}
                 </button>
             {/if}
+            <button
+                class="action-btn icon-btn icon-btn--danger"
+                onclick={deleteCollection}
+                disabled={deleting}
+                aria-label="Delete collection"
+                title="Delete collection"
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6M14 11v6" />
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                </svg>
+            </button>
         {/if}
     {/if}
 </div>
@@ -275,105 +287,14 @@
     <div class="state-msg error">{error}</div>
 {:else if detail?.items.length === 0}
     <div class="state-msg">This album is empty.</div>
-{:else if reorderMode}
-    <div class="reorder-toolbar">
-        <button
-            class="action-btn reverse-btn"
-            onclick={reverseOrder}
-            disabled={savingOrder}
-            aria-label="Reverse order"
-            title="Reverse the order of all items"
-        >
-            <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-            >
-                <path d="M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4" />
-            </svg>
-            Reverse order
-        </button>
-    </div>
-    <ul class="reorder-list" role="listbox" aria-label="Drag to reorder items">
-        {#each reorderedItems as item, idx}
-            <li
-                class="reorder-item"
-                class:drag-over={dragOverIdx === idx && dragFromIdx !== idx}
-                class:dragging={dragFromIdx === idx}
-                draggable="true"
-                ondragstart={(e) => handleDragStart(e, idx)}
-                ondragover={(e) => handleDragOver(e, idx)}
-                ondrop={(e) => handleDrop(e, idx)}
-                ondragend={handleDragEnd}
-            >
-                <span class="drag-handle" aria-hidden="true" title="Drag to reorder">
-                    <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-                        <circle cx="9" cy="6" r="1.5" /><circle cx="15" cy="6" r="1.5" />
-                        <circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" />
-                        <circle cx="9" cy="18" r="1.5" /><circle cx="15" cy="18" r="1.5" />
-                    </svg>
-                </span>
-
-                {#if item.thumbnailUrl}
-                    <img
-                        class="reorder-thumb"
-                        src={item.thumbnailUrl}
-                        alt={item.name}
-                        loading="lazy"
-                    />
-                {:else}
-                    <div class="reorder-thumb reorder-thumb--placeholder" aria-hidden="true"></div>
-                {/if}
-
-                <span class="reorder-name">{item.name}</span>
-
-                <div class="move-btns">
-                    <button
-                        class="move-btn"
-                        onclick={() => moveItem(idx, idx - 1)}
-                        disabled={idx === 0}
-                        aria-label="Move up"
-                        title="Move up"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <polyline points="18 15 12 9 6 15" />
-                        </svg>
-                    </button>
-                    <button
-                        class="move-btn"
-                        onclick={() => moveItem(idx, idx + 1)}
-                        disabled={idx === reorderedItems.length - 1}
-                        aria-label="Move down"
-                        title="Move down"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                        >
-                            <polyline points="6 9 12 15 18 9" />
-                        </svg>
-                    </button>
-                </div>
-            </li>
-        {/each}
-    </ul>
 {:else if detail}
-    <Gallery items={detail.items} externalScroll />
+    {#if detail.items.length > 1}
+        <p class="reorder-hint">
+            <span class="hint-fine">Drag items to reorder them.</span>
+            <span class="hint-coarse">Press and hold an item, then drag it to reorder.</span>
+        </p>
+    {/if}
+    <Gallery items={detail.items} externalScroll reorderable onreorder={handleReorder} />
     <GalleryToolbar collectionId={id} />
 {/if}
 
@@ -480,10 +401,6 @@
             width: 40px;
             height: 40px;
         }
-        .move-btn {
-            width: 40px;
-            height: 32px;
-        }
     }
 
     .action-btn:hover:not(:disabled) {
@@ -509,128 +426,24 @@
         color: var(--color-text-muted);
     }
 
-    .reorder-toolbar {
-        padding: var(--spacing-2) var(--spacing-4) 0;
-        max-width: 640px;
+    .reorder-hint {
+        margin: 0;
+        padding: 0 var(--spacing-4) var(--spacing-2);
+        font-size: var(--text-xs);
+        color: var(--color-text-subtle);
     }
 
-    .reverse-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--spacing-2);
-    }
-
-    .reverse-btn svg {
-        width: 16px;
-        height: 16px;
+    .hint-coarse {
+        display: none;
     }
 
     @media (pointer: coarse) {
-        .reverse-btn {
-            min-height: 44px;
+        .hint-fine {
+            display: none;
         }
-    }
-
-    /* Reorder list */
-    .reorder-list {
-        list-style: none;
-        padding: var(--spacing-2) var(--spacing-4);
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        max-width: 640px;
-    }
-
-    .reorder-item {
-        display: flex;
-        align-items: center;
-        gap: var(--spacing-3);
-        padding: var(--spacing-2);
-        border-radius: var(--radius-md);
-        background: var(--color-surface);
-        border: 1px solid var(--color-border);
-        cursor: grab;
-        transition:
-            background var(--transition-fast),
-            opacity var(--transition-fast);
-        user-select: none;
-    }
-
-    .reorder-item:hover {
-        background: var(--color-surface-2);
-    }
-
-    .reorder-item.dragging {
-        opacity: 0.4;
-        cursor: grabbing;
-    }
-
-    .reorder-item.drag-over {
-        border-color: var(--color-primary);
-        background: color-mix(in srgb, var(--color-primary) 8%, var(--color-surface));
-    }
-
-    .drag-handle {
-        color: var(--color-text-muted);
-        cursor: grab;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-    }
-
-    .reorder-thumb {
-        width: 64px;
-        height: 64px;
-        object-fit: cover;
-        border-radius: var(--radius-sm);
-        flex-shrink: 0;
-        background: var(--color-surface-2);
-    }
-
-    .reorder-thumb--placeholder {
-        background: var(--color-surface-3);
-    }
-
-    .reorder-name {
-        flex: 1;
-        font-size: var(--text-sm);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        min-width: 0;
-    }
-
-    .move-btns {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        flex-shrink: 0;
-    }
-
-    .move-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 22px;
-        border: none;
-        background: none;
-        color: var(--color-text-muted);
-        cursor: pointer;
-        border-radius: var(--radius-sm);
-    }
-
-    .move-btn:hover:not(:disabled) {
-        background: var(--color-surface-3);
-        color: var(--color-text);
-    }
-    .move-btn:disabled {
-        opacity: 0.25;
-        cursor: default;
-    }
-    .move-btn svg {
-        width: 14px;
-        height: 14px;
+        .hint-coarse {
+            display: inline;
+        }
     }
 
     /* Common */

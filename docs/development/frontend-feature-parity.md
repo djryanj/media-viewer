@@ -91,8 +91,9 @@ Historical comparison of the legacy vanilla-JS frontend (`static/`) test suite a
 | Click image in strip → opens lightbox | ✅ | `FavoritesStrip.test.ts` unit |
 | Click folder in strip → navigates to folder | ✅ | `FavoritesStrip.test.ts` unit |
 | Click playlist in strip → navigates to playlist | ✅ | `FavoritesStrip.test.ts` unit |
-| All strip items are draggable | ✅ | `FavoritesStrip.test.ts` unit |
-| Drag-to-reorder favorites strip | ✅ | `FavoritesStrip.test.ts` unit |
+| Drag-to-reorder favorites strip (mouse) | ✅ | `FavoritesStrip.test.ts` unit |
+| Press-hold-drag to reorder favorites (touch) | ✅ | `FavoritesStrip.test.ts`, `sortable.test.ts` unit |
+| Swiping the strip without a hold scrolls instead of reordering | ✅ | `FavoritesStrip.test.ts` unit |
 | No reorder API call when dropping on same position | ✅ | `FavoritesStrip.test.ts` unit |
 | Saved order (PUT `/api/favorites/order`) | ✅ | `FavoritesStrip.test.ts` unit |
 | Parent path hint for nested items | ✅ | `FavoritesStrip.test.ts` unit |
@@ -129,12 +130,15 @@ Historical comparison of the legacy vanilla-JS frontend (`static/`) test suite a
 | Panel: close button | ✅ | `CollectionsPanel.test.ts` unit |
 | Panel: backdrop click closes | ✅ | `CollectionsPanel.test.ts` unit |
 | Panel: all selected items go to panel (multi-select) | ✅ | `GalleryMultiSelectCollections.test.ts` unit |
-| Collection detail page (`/collections/[id]`) | ✅ | `CollectionReorderThumbs.test.ts` unit |
+| Collection detail page (`/collections/[id]`) | ✅ | `CollectionReorder.test.ts` unit |
 | Collection: rename | ✅ | `CollectionRename.test.ts` unit |
 | Collection: duplicate name validation | ✅ | `CollectionRename.test.ts` unit |
-| Collection: reorder dialog | ✅ | `CollectionReorderThumbs.test.ts` unit |
-| Collection: reorder shows thumbnail images | ✅ | `CollectionReorderThumbs.test.ts` unit |
-| Collection: reorder shows placeholder for items without thumbnail | ✅ | `CollectionReorderThumbs.test.ts` unit |
+| Collection: drag items in the grid to reorder, saved in the background | ✅ | `CollectionReorder.test.ts`, `GalleryReorder.test.ts` unit |
+| Collection: failed save restores the previous order; overlapping saves coalesce | ✅ | `CollectionReorder.test.ts` unit |
+| Collection: reverse order | ✅ | `CollectionReorder.test.ts` unit |
+| Collection: selection toolbar, Remove, and view updates on removal | ✅ | `CollectionDetailAssertions.test.ts` unit |
+| Collection: Undo after removal | ✅ | `CollectionDetailAssertions.test.ts`, `ToastContainer.test.ts` unit |
+| Pointer-based sortable (mouse / touch hold) | ✅ | `sortable.test.ts` unit |
 | Gallery: collection ordering applied on navigate | ✅ | `galleryCollectionOrdering.test.ts` store, `collectionSort.test.ts` unit |
 | Gallery: stableGroupedSort algorithm | ✅ | `collectionSort.test.ts` (9 cases) |
 | Gallery: collection items placed at first-match position | ✅ | `collectionSort.test.ts` unit |
@@ -346,7 +350,7 @@ Historical comparison of the legacy vanilla-JS frontend (`static/`) test suite a
 | Search route (`/search`) | ✅ | `search.spec.ts` E2E |
 | Collections route (`/collections`) | ✅ | `navigation.spec.ts` E2E |
 | Favorites route (`/favorites`) | ✅ | `navigation.spec.ts` E2E |
-| Collection detail route (`/collections/[id]`) | ✅ | `CollectionReorderThumbs.test.ts` unit |
+| Collection detail route (`/collections/[id]`) | ✅ | `CollectionReorder.test.ts` unit |
 | Playlist route (`/playlists/[name]`) | ⚠️ | Route exists; no test |
 | Login route (`/login`) | ✅ | `auth.spec.ts` E2E |
 | Desktop header nav: Library button | ✅ | `CollectionsNav.test.ts` unit |

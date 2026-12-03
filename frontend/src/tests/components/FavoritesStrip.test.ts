@@ -157,43 +157,81 @@ describe('FavoritesStrip', () => {
         expect(shownItem.path).toBe('/photo.jpg');
     });
 
-    it('all strip items are draggable', () => {
+    // ── Drag to reorder (pointer events, so it works on touch) ─────────────────
+
+    function pointerDrag(
+        from: Element,
+        to: Element,
+        pointerType: 'mouse' | 'touch' = 'mouse',
+        holdMs = 0
+    ) {
+        const ev = (type: string, x: number) =>
+            new PointerEvent(type, {
+                clientX: x,
+                clientY: 10,
+                pointerId: 1,
+                pointerType,
+                button: 0,
+                bubbles: true,
+                cancelable: true
+            });
+        document.elementFromPoint = () => to;
+        from.dispatchEvent(ev('pointerdown', 0));
+        if (holdMs) vi.advanceTimersByTime(holdMs);
+        document.dispatchEvent(ev('pointermove', 60));
+        document.dispatchEvent(ev('pointerup', 60));
+    }
+
+    it('dragging with the mouse reorders items and calls favorites.order', async () => {
         const { container } = render(FavoritesStrip, { items: [imageItem, imageItem2] });
-        const stripItems = container.querySelectorAll('.strip-item');
-        stripItems.forEach((el) => {
-            expect((el as HTMLElement).getAttribute('draggable')).toBe('true');
-        });
-    });
-
-    it('drag-and-drop reorders items and calls favorites.order', async () => {
-        const { container } = render(FavoritesStrip, { items: [imageItem, imageItem2] });
-        const stripItems = container.querySelectorAll('.strip-item');
-        const first = stripItems[0] as HTMLElement;
-        const second = stripItems[1] as HTMLElement;
-
-        // Simulate drag from index 0 → drop on index 1
-        await fireEvent.dragStart(first, {
-            dataTransfer: { effectAllowed: 'move', setData: vi.fn() }
-        });
-        await fireEvent.dragOver(second, { dataTransfer: { dropEffect: 'move' } });
-        await fireEvent.drop(second, { dataTransfer: {} });
-
-        // favorites.order should be called with the new order (item2 first, item1 second)
+        const [first, second] = container.querySelectorAll('.strip-item');
+        pointerDrag(first, second);
         expect(favApi.order).toHaveBeenCalledWith(['/photo2.jpg', '/photo.jpg']);
     });
 
-    it('drag-and-drop dropping on same index does not call favorites.order', async () => {
+    it('press-hold-drag with a finger reorders items (touch)', async () => {
+        vi.useFakeTimers();
         const { container } = render(FavoritesStrip, { items: [imageItem, imageItem2] });
-        const stripItems = container.querySelectorAll('.strip-item');
-        const first = stripItems[0] as HTMLElement;
+        const [first, second] = container.querySelectorAll('.strip-item');
+        pointerDrag(first, second, 'touch', 350);
+        expect(favApi.order).toHaveBeenCalledWith(['/photo2.jpg', '/photo.jpg']);
+        vi.useRealTimers();
+    });
 
-        await fireEvent.dragStart(first, {
-            dataTransfer: { effectAllowed: 'move', setData: vi.fn() }
-        });
-        await fireEvent.dragOver(first, { dataTransfer: { dropEffect: 'move' } });
-        await fireEvent.drop(first, { dataTransfer: {} });
-
+    it('a finger swipe without a hold scrolls the strip instead of reordering', async () => {
+        vi.useFakeTimers();
+        const { container } = render(FavoritesStrip, { items: [imageItem, imageItem2] });
+        const [first, second] = container.querySelectorAll('.strip-item');
+        pointerDrag(first, second, 'touch', 0);
         expect(favApi.order).not.toHaveBeenCalled();
+        vi.useRealTimers();
+    });
+
+    it('dropping on the same item does not call favorites.order', async () => {
+        const { container } = render(FavoritesStrip, { items: [imageItem, imageItem2] });
+        const [first] = container.querySelectorAll('.strip-item');
+        pointerDrag(first, first);
+        expect(favApi.order).not.toHaveBeenCalled();
+    });
+
+    it('a drag does not open the item or the remove overlay', async () => {
+        vi.useFakeTimers();
+        const { container } = render(FavoritesStrip, { items: [imageItem, imageItem2] });
+        const [first, second] = container.querySelectorAll('.strip-item');
+        pointerDrag(first, second, 'touch', 350);
+        await fireEvent.click(second); // the click a browser fires right after pointerup
+        vi.advanceTimersByTime(700); // the 600ms long-press-to-remove timer
+        await tick();
+        expect(container.querySelector('.remove-overlay')).toBeNull();
+        expect(lightboxStore.show).not.toHaveBeenCalled();
+        vi.useRealTimers();
+    });
+
+    it('uses pointer events rather than the HTML5 draggable attribute', () => {
+        const { container } = render(FavoritesStrip, { items: [imageItem, imageItem2] });
+        container.querySelectorAll('.strip-item').forEach((el) => {
+            expect(el.getAttribute('draggable')).not.toBe('true');
+        });
     });
 
     it('favorites strip shows the Favorites label', () => {
@@ -229,16 +267,8 @@ describe('FavoritesStrip', () => {
 
     it('gallery store setFavorites is called after successful reorder', async () => {
         const { container } = render(FavoritesStrip, { items: [imageItem, imageItem2] });
-        const stripItems = container.querySelectorAll('.strip-item');
-        const first = stripItems[0] as HTMLElement;
-        const second = stripItems[1] as HTMLElement;
-
-        await fireEvent.dragStart(first, {
-            dataTransfer: { effectAllowed: 'move', setData: vi.fn() }
-        });
-        await fireEvent.drop(second, { dataTransfer: {} });
-
-        // Wait for the async persistOrder call
+        const [first, second] = container.querySelectorAll('.strip-item');
+        pointerDrag(first, second);
         await vi.waitFor(() => {
             expect(galleryStore.setFavorites).toHaveBeenCalled();
         });

@@ -59,6 +59,8 @@ vi.mock('#lib/stores/toast.svelte.js', () => ({
 // Real galleryStore on purpose: the bug is in how the page feeds it.
 import { galleryStore } from '#lib/stores/gallery.svelte.js';
 import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+import { toastStore } from '#lib/stores/toast.svelte.js';
+import { collections } from '#lib/api/client.js';
 import CollectionDetailPage from '../../routes/collections/[id]/+page.svelte';
 
 describe('Collection detail — desktop selection & removal (reported issues)', () => {
@@ -120,5 +122,63 @@ describe('Collection detail — removal refreshes the view', () => {
         });
         await fireEvent.click(row);
         await waitFor(() => expect(container.querySelectorAll('.gallery-item').length).toBe(2));
+    });
+});
+
+describe('Collection detail — manual order owns the view', () => {
+    it('does not offer type filters or a sort menu (they would reload the last folder, not the collection)', async () => {
+        render(CollectionDetailPage);
+        await waitFor(() => screen.getByText('Test Collection', { selector: 'h2' }));
+        expect(screen.queryByRole('group', { name: /filter by type/i })).toBeNull();
+        expect(screen.queryByRole('listbox', { name: /sort options/i })).toBeNull();
+        expect(document.querySelector('.sort-btn')).toBeNull();
+    });
+});
+
+describe('Collection detail — undo removal', () => {
+    beforeEach(() => {
+        galleryStore.clearSelection();
+        vi.clearAllMocks();
+    });
+
+    async function removeFirstViaToolbar(container: HTMLElement) {
+        await waitFor(() => screen.getByText('Test Collection', { selector: 'h2' }));
+        await fireEvent.click(container.querySelector<HTMLButtonElement>('.checkbox')!);
+        await fireEvent.click(screen.getByRole('button', { name: /remove from collection/i }));
+        await waitFor(() => expect(container.querySelectorAll('.gallery-item').length).toBe(2));
+    }
+
+    it('offers Undo after items are removed, once, from a single toast', async () => {
+        const { container } = render(CollectionDetailPage);
+        await removeFirstViaToolbar(container);
+        expect(toastStore.success).toHaveBeenCalledTimes(1);
+        const [message, options] = vi.mocked(toastStore.success).mock.calls[0];
+        expect(message).toMatch(/removed 1 item/i);
+        expect(options?.action?.label).toBe('Undo');
+    });
+
+    it('Undo adds the items back and restores their original position', async () => {
+        const { container } = render(CollectionDetailPage);
+        await removeFirstViaToolbar(container);
+        const options = vi.mocked(toastStore.success).mock.calls[0][1]!;
+        await options.action!.onclick();
+        expect(collections.addItems).toHaveBeenCalledWith(1, ['/a.jpg']);
+        await waitFor(() => expect(container.querySelectorAll('.gallery-item').length).toBe(3));
+        expect(
+            [...container.querySelectorAll('.gallery-item')].map((e) => e.getAttribute('data-path'))
+        ).toEqual(['/a.jpg', '/b.jpg', '/c.jpg']);
+        await waitFor(() =>
+            expect(collections.reorder).toHaveBeenCalledWith(1, ['/a.jpg', '/b.jpg', '/c.jpg'])
+        );
+    });
+
+    it('reports a failed Undo', async () => {
+        const { container } = render(CollectionDetailPage);
+        await removeFirstViaToolbar(container);
+        vi.mocked(collections.addItems).mockRejectedValueOnce(new Error('boom'));
+        const options = vi.mocked(toastStore.success).mock.calls[0][1]!;
+        await options.action!.onclick();
+        expect(toastStore.error).toHaveBeenCalled();
+        expect(container.querySelectorAll('.gallery-item').length).toBe(2);
     });
 });

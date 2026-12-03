@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import ToastContainer from '#lib/components/ui/ToastContainer.svelte';
 import { toastStore } from '#lib/stores/toast.svelte.js';
@@ -80,5 +80,20 @@ describe('ToastContainer', () => {
         const toast = toastStore.toasts[0];
         expect(toast.variant).toBe('error');
         expect(toast.message).toBe('Something broke');
+    });
+
+    it('renders an action button that runs the action and dismisses the toast', async () => {
+        const onclick = vi.fn();
+        toastStore.success('Removed 2 items', { action: { label: 'Undo', onclick } });
+        render(ToastContainer);
+        await fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+        expect(onclick).toHaveBeenCalledTimes(1);
+        expect(toastStore.toasts).toHaveLength(0);
+    });
+
+    it('does not render an action button for plain toasts', () => {
+        toastStore.success('Saved');
+        render(ToastContainer);
+        expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     });
 });
