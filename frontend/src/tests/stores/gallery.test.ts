@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { galleryStore } from '$lib/stores/gallery.svelte';
-import { media as mediaApiMock } from '$lib/api/client';
-import type { MediaFile, DirectoryListing } from '$lib/api/types';
+import { galleryStore } from '#lib/stores/gallery.svelte.js';
+import { media as mediaApiMock } from '#lib/api/client.js';
+import type { MediaFile, DirectoryListing } from '#lib/api/types.js';
 
 // Mock the API client before importing galleryStore
-vi.mock('$lib/api/client', () => {
+vi.mock('#lib/api/client.js', () => {
     const imgA: MediaFile = {
         id: 1,
         name: 'alpha.jpg',

@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { tags as tagsApi } from '$lib/api/client';
-    import type { MediaFile } from '$lib/api/types';
-    import TagPanel from '$lib/components/ui/TagPanel.svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
+    import { tags as tagsApi } from '#lib/api/client.js';
+    import type { MediaFile } from '#lib/api/types.js';
+    import TagPanel from '#lib/components/ui/TagPanel.svelte';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
 
     let {
         item,

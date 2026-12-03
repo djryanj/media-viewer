@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
 import SearchPage from '../../routes/search/+page.svelte';
-import { galleryStore } from '$lib/stores/gallery.svelte';
-import { media } from '$lib/api/client';
-import type { SearchSuggestion } from '$lib/api/types';
+import { galleryStore } from '#lib/stores/gallery.svelte.js';
+import { media } from '#lib/api/client.js';
+import type { SearchSuggestion } from '#lib/api/types.js';
 
 // ── SvelteKit stubs ────────────────────────────────────────────────────────────
 
@@ -18,7 +18,7 @@ vi.mock('$app/navigation', () => ({ goto: gotoMock }));
 
 // ── API mocks ──────────────────────────────────────────────────────────────────
 // mediaSearch is tracked as a named variable so tests can inspect calls.
-// We do NOT mock '$lib/stores/gallery.svelte' — the real reactive store is
+// We do NOT mock '#lib/stores/gallery.svelte.js' — the real reactive store is
 // required so that $effect re-runs when galleryStore.sort/order change.
 
 const mediaSuggest = vi.hoisted(() => vi.fn().mockResolvedValue([]));
@@ -34,7 +34,7 @@ const mediaSearch = vi.hoisted(() =>
     })
 );
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     media: {
         search: mediaSearch,
         suggest: mediaSuggest,
@@ -64,11 +64,11 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: { open: false, show: vi.fn(), close: vi.fn(), extendItems: vi.fn() }
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 

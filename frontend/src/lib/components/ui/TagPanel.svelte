@@ -18,10 +18,10 @@
 -->
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { tags as tagsApi } from '$lib/api/client';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import TagEditor from '$lib/components/ui/TagEditor.svelte';
-    import { tallyTags, diffTags } from '$lib/utils/tagSelection';
+    import { tags as tagsApi } from '#lib/api/client.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import TagEditor from '#lib/components/ui/TagEditor.svelte';
+    import { tallyTags, diffTags } from '#lib/utils/tagSelection.js';
 
     let {
         items,

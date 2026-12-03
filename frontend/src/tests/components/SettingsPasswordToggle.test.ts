@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import SettingsModal from '$lib/components/settings/SettingsModal.svelte';
+import SettingsModal from '#lib/components/settings/SettingsModal.svelte';
 
 const { listPasskeysMock, renamePasskeyMock } = vi.hoisted(() => ({
     listPasskeysMock: vi.fn().mockResolvedValue([]),
     renamePasskeyMock: vi.fn().mockResolvedValue(undefined)
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     auth: {
         changePassword: vi.fn(),
         webauthnAvailable: vi.fn().mockResolvedValue({ available: true }),
@@ -24,11 +24,11 @@ vi.mock('$lib/api/client', () => ({
     version: vi.fn().mockResolvedValue({ version: '1.0.0', commit: 'abc' })
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 
-vi.mock('$lib/stores/settings.svelte', () => ({
+vi.mock('#lib/stores/settings.svelte.js', () => ({
     settingsStore: {
         open: true,
         hide: vi.fn(),
@@ -39,11 +39,11 @@ vi.mock('$lib/stores/settings.svelte', () => ({
     }
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: { sort: 'name', order: 'asc', path: '/' }
 }));
 
-vi.mock('$lib/utils/webauthn', () => ({
+vi.mock('#lib/utils/webauthn.js', () => ({
     isWebAuthnSupported: vi.fn().mockReturnValue(true),
     prepareCreateOptions: vi.fn(),
     serializeCreateCredential: vi.fn()

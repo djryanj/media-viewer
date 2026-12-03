@@ -3,9 +3,9 @@
  * selection state. Supports infinite-scroll + scrubber jump for large libraries.
  */
 
-import { media as mediaApi, collections as collectionsApi } from '$lib/api/client';
-import type { MediaFile, DirectoryListing } from '$lib/api/types';
-import { stableGroupedSort } from '$lib/utils/collectionSort';
+import { media as mediaApi, collections as collectionsApi } from '#lib/api/client.js';
+import type { MediaFile, DirectoryListing } from '#lib/api/types.js';
+import { stableGroupedSort } from '#lib/utils/collectionSort.js';
 
 type SortField = 'name' | 'size' | 'date';
 type SortOrder = 'asc' | 'desc';

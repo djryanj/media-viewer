@@ -1,4 +1,4 @@
-import { lightboxStore } from '$lib/stores/lightbox.svelte';
+import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
 
 /**
  * Close the topmost full-screen overlay in response to a browser/mobile back

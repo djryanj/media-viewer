@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { lightboxStore } from '$lib/stores/lightbox.svelte';
-import type { MediaFile } from '$lib/api/types';
+import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+import type { MediaFile } from '#lib/api/types.js';
 
 function makeImage(id: number, path: string): MediaFile {
     return {

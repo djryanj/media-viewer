@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createPullToRefresh } from '$lib/utils/pullToRefresh';
+import { createPullToRefresh } from '#lib/utils/pullToRefresh.js';
 
 describe('createPullToRefresh', () => {
     function make(opts: { scrollTop?: number; threshold?: number } = {}) {

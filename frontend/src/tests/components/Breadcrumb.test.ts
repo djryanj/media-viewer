@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import Breadcrumb from '$lib/components/gallery/Breadcrumb.svelte';
-import type { PathPart } from '$lib/api/types';
+import Breadcrumb from '#lib/components/gallery/Breadcrumb.svelte';
+import type { PathPart } from '#lib/api/types.js';
 
 vi.mock('$app/navigation', () => ({
     goto: vi.fn()

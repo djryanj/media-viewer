@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fix(ui): on the collection page, Select All, shift-range select, drag-select and bulk tag/favorite now operate on the collection's items; the page previously never handed its items to the gallery store. ([#728](https://github.com/djryanj/media-viewer/issues/728))
 - fix(ui): items removed from a collection (via the collections panel, the lightbox or the new Remove button) now disappear from the open collection view immediately instead of staying until the page is reloaded. ([#728](https://github.com/djryanj/media-viewer/issues/728))
 
+### Changed
+
+- build(frontend): replaced SvelteKit's deprecated `config.alias` (`$lib`) with a `#lib/*` subpath import declared in `package.json`; all imports now use `#lib/...` with explicit module extensions as required by SvelteKit 3. ([#731](https://github.com/djryanj/media-viewer/issues/731))
+- test(frontend): Vitest now uses `pool: 'vmThreads'`, creating the happy-dom environment once per worker instead of once per test file; the unit suite runs about 3x faster. ([#731](https://github.com/djryanj/media-viewer/issues/731))
+
 ## [0.20.4] - 11-28-2026
 
 ### Changed

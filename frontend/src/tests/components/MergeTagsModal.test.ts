@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/svelte';
-import MergeTagsModal from '$lib/components/gallery/MergeTagsModal.svelte';
-import type { MediaFile } from '$lib/api/types';
+import MergeTagsModal from '#lib/components/gallery/MergeTagsModal.svelte';
+import type { MediaFile } from '#lib/api/types.js';
 
 const mocks = vi.hoisted(() => ({
     getBatch: vi.fn(),
@@ -10,25 +10,25 @@ const mocks = vi.hoisted(() => ({
     updateItem: vi.fn()
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         getSelectedItems: mocks.getSelectedItems,
         updateItem: mocks.updateItem
     }
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     tags: {
         getBatch: mocks.getBatch,
         bulkAdd: mocks.bulkAdd
     }
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 
-import { toastStore } from '$lib/stores/toast.svelte';
+import { toastStore } from '#lib/stores/toast.svelte.js';
 
 function makeItem(id: number, path: string): MediaFile {
     return { id, name: path.slice(1), path, parentPath: '/', type: 'image', size: 0, modTime: '' };

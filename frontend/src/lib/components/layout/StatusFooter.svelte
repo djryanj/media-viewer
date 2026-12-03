@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { version as versionApi, system } from '$lib/api/client';
-    import type { BuildInfo, SystemStatus } from '$lib/api/types';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
+    import { version as versionApi, system } from '#lib/api/client.js';
+    import type { BuildInfo, SystemStatus } from '#lib/api/types.js';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
 
     const itemCount = $derived(
         !galleryStore.loading && galleryStore.totalItems > 0 ? galleryStore.totalItems : null

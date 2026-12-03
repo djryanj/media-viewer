@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createBackButtonHandler } from '$lib/utils/backButton';
+import { createBackButtonHandler } from '#lib/utils/backButton.js';
 
 describe('createBackButtonHandler', () => {
     function makeHandler(overrides?: {

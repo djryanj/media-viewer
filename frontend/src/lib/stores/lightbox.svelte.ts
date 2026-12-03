@@ -2,7 +2,7 @@
  * Lightbox store — tracks which item is open in the fullscreen viewer.
  */
 
-import type { MediaFile } from '$lib/api/types';
+import type { MediaFile } from '#lib/api/types.js';
 
 type LightboxState = {
     open: boolean;

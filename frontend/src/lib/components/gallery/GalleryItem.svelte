@@ -1,8 +1,8 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import type { MediaFile } from '$lib/api/types';
-    import { lazyLoad } from '$lib/utils/intersection';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
+    import type { MediaFile } from '#lib/api/types.js';
+    import { lazyLoad } from '#lib/utils/intersection.js';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
     import TagOverflowPopover from './TagOverflowPopover.svelte';
 
     let {

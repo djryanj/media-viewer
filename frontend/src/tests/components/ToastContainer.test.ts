@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
-import ToastContainer from '$lib/components/ui/ToastContainer.svelte';
-import { toastStore } from '$lib/stores/toast.svelte';
+import ToastContainer from '#lib/components/ui/ToastContainer.svelte';
+import { toastStore } from '#lib/stores/toast.svelte.js';
 
 // Clean up the singleton store state before and after each test so tests are
 // independent regardless of run order.

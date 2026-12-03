@@ -3,16 +3,16 @@
     import { onMount, onDestroy } from 'svelte';
     import { goto, beforeNavigate, afterNavigate } from '$app/navigation';
     import { page } from '$app/state';
-    import { authStore } from '$lib/stores/auth.svelte';
-    import { sessionStore } from '$lib/stores/session.svelte';
-    import { connectivityStore } from '$lib/stores/connectivity.svelte';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
-    import { createBackButtonHandler } from '$lib/utils/backButton';
-    import { closeOverlayOnBack } from '$lib/utils/overlayBack';
-    import AppShell from '$lib/components/layout/AppShell.svelte';
-    import Lightbox from '$lib/components/lightbox/Lightbox.svelte';
-    import SettingsModal from '$lib/components/settings/SettingsModal.svelte';
+    import { authStore } from '#lib/stores/auth.svelte.js';
+    import { sessionStore } from '#lib/stores/session.svelte.js';
+    import { connectivityStore } from '#lib/stores/connectivity.svelte.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { createBackButtonHandler } from '#lib/utils/backButton.js';
+    import { closeOverlayOnBack } from '#lib/utils/overlayBack.js';
+    import AppShell from '#lib/components/layout/AppShell.svelte';
+    import Lightbox from '#lib/components/lightbox/Lightbox.svelte';
+    import SettingsModal from '#lib/components/settings/SettingsModal.svelte';
 
     let { children } = $props();
 

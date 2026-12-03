@@ -1,21 +1,21 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/svelte';
-import StatusFooter from '$lib/components/layout/StatusFooter.svelte';
-import type { SystemStatus } from '$lib/api/types';
+import StatusFooter from '#lib/components/layout/StatusFooter.svelte';
+import type { SystemStatus } from '#lib/api/types.js';
 
 const mocks = vi.hoisted(() => ({
     versionGet: vi.fn(),
     systemStatus: vi.fn()
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     version: { get: mocks.versionGet },
     system: { status: mocks.systemStatus }
 }));
 
 const galleryState = vi.hoisted(() => ({ loading: false, totalItems: 0 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: galleryState
 }));
 

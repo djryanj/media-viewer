@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
     import Hls from 'hls.js';
-    import { controlsStore } from '$lib/stores/controls.svelte';
+    import { controlsStore } from '#lib/stores/controls.svelte.js';
 
     interface Props {
         path: string;

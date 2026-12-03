@@ -1,9 +1,9 @@
 <script lang="ts">
     import { onMount, onDestroy } from 'svelte';
-    import { authStore } from '$lib/stores/auth.svelte';
+    import { authStore } from '#lib/stores/auth.svelte.js';
     import { goto } from '$app/navigation';
-    import { auth as authApi, ApiError } from '$lib/api/client';
-    import { isWebAuthnSupported, prepareGetOptions } from '$lib/utils/webauthn';
+    import { auth as authApi, ApiError } from '#lib/api/client.js';
+    import { isWebAuthnSupported, prepareGetOptions } from '#lib/utils/webauthn.js';
 
     let password = $state('');
     let confirmPassword = $state('');

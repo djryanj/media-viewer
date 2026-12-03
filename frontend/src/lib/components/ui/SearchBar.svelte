@@ -1,7 +1,7 @@
 <script lang="ts">
     import { goto } from '$app/navigation';
-    import { media } from '$lib/api/client';
-    import type { SearchSuggestion } from '$lib/api/types';
+    import { media } from '#lib/api/client.js';
+    import type { SearchSuggestion } from '#lib/api/types.js';
 
     let { onclose }: { onclose?: () => void } = $props();
 

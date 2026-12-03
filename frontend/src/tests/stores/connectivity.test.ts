@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { connectivityStore } from '$lib/stores/connectivity.svelte';
+import { connectivityStore } from '#lib/stores/connectivity.svelte.js';
 
 // Mock the toast store so we can assert on it without side-effects.
 const toastMocks = vi.hoisted(() => ({
@@ -7,7 +7,7 @@ const toastMocks = vi.hoisted(() => ({
     success: vi.fn()
 }));
 
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: toastMocks
 }));
 

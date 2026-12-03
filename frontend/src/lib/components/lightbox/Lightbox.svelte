@@ -1,15 +1,15 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
     import { beforeNavigate } from '$app/navigation';
-    import { lightboxStore } from '$lib/stores/lightbox.svelte';
-    import { favorites, tags } from '$lib/api/client';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import { formatBytes, formatDate } from '$lib/utils/format';
-    import TagPanel from '$lib/components/ui/TagPanel.svelte';
-    import VideoPlayer from '$lib/components/lightbox/VideoPlayer.svelte';
-    import { controlsStore } from '$lib/stores/controls.svelte';
-    import CollectionsPanel from '$lib/components/lightbox/CollectionsPanel.svelte';
+    import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+    import { favorites, tags } from '#lib/api/client.js';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import { formatBytes, formatDate } from '#lib/utils/format.js';
+    import TagPanel from '#lib/components/ui/TagPanel.svelte';
+    import VideoPlayer from '#lib/components/lightbox/VideoPlayer.svelte';
+    import { controlsStore } from '#lib/stores/controls.svelte.js';
+    import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
 
     // ── Back-button: cancel any navigation while lightbox is open ────────────
     // willUnload is true when the tab/page is being closed or hard-navigated away.

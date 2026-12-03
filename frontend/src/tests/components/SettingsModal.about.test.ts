@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/svelte';
-import SettingsModal from '$lib/components/settings/SettingsModal.svelte';
+import SettingsModal from '#lib/components/settings/SettingsModal.svelte';
 
 const mocks = vi.hoisted(() => ({
     listPasskeys: vi.fn(),
@@ -21,7 +21,7 @@ const mocks = vi.hoisted(() => ({
     gallerySetSort: vi.fn()
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     auth: {
         listPasskeys: mocks.listPasskeys,
         changePassword: mocks.changePassword,
@@ -39,16 +39,16 @@ vi.mock('$lib/api/client', () => ({
     version: { get: mocks.versionGet }
 }));
 
-vi.mock('$lib/stores/settings.svelte', () => ({
+vi.mock('#lib/stores/settings.svelte.js', () => ({
     settingsStore: { open: true, hide: vi.fn() }
 }));
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { success: mocks.toastSuccess, error: mocks.toastError }
 }));
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: { sort: 'name', order: 'asc', setSort: mocks.gallerySetSort }
 }));
-vi.mock('$lib/utils/webauthn', () => ({
+vi.mock('#lib/utils/webauthn.js', () => ({
     isWebAuthnSupported: () => true,
     prepareCreateOptions: vi.fn(),
     serializeCreateCredential: vi.fn()

@@ -2,13 +2,13 @@
     import { onMount, onDestroy } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import { collections as collectionsApi } from '$lib/api/client';
-    import type { CollectionDetail, MediaFile } from '$lib/api/types';
-    import Gallery from '$lib/components/gallery/Gallery.svelte';
-    import GalleryToolbar from '$lib/components/gallery/GalleryToolbar.svelte';
-    import { galleryStore } from '$lib/stores/gallery.svelte';
-    import { collectionEvents } from '$lib/stores/collectionEvents';
-    import { toastStore } from '$lib/stores/toast.svelte';
+    import { collections as collectionsApi } from '#lib/api/client.js';
+    import type { CollectionDetail, MediaFile } from '#lib/api/types.js';
+    import Gallery from '#lib/components/gallery/Gallery.svelte';
+    import GalleryToolbar from '#lib/components/gallery/GalleryToolbar.svelte';
+    import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { collectionEvents } from '#lib/stores/collectionEvents.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
 
     const id = $derived(Number(page.params.id));
     let detail = $state<CollectionDetail | null>(null);

@@ -3,7 +3,7 @@
  * Loaded once on app boot from /auth/status.
  */
 
-import { auth as authApi, ApiError } from '$lib/api/client';
+import { auth as authApi, ApiError } from '#lib/api/client.js';
 
 type AuthState = {
     checked: boolean;

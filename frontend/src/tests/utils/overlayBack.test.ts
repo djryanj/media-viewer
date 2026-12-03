@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { closeOverlayOnBack } from '$lib/utils/overlayBack';
-import { lightboxStore } from '$lib/stores/lightbox.svelte';
-import type { MediaFile } from '$lib/api/types';
+import { closeOverlayOnBack } from '#lib/utils/overlayBack.js';
+import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+import type { MediaFile } from '#lib/api/types.js';
 
 const img = { name: 'a.jpg', path: 'a.jpg', type: 'image' } as unknown as MediaFile;
 

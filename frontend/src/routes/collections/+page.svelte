@@ -1,8 +1,8 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import { collections as collectionsApi } from '$lib/api/client';
-    import type { Collection } from '$lib/api/types';
+    import { collections as collectionsApi } from '#lib/api/client.js';
+    import type { Collection } from '#lib/api/types.js';
 
     let items: Collection[] = $state([]);
     let loading = $state(true);

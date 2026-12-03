@@ -1,10 +1,10 @@
 <script lang="ts">
-    import { collections as collectionsApi, ApiError } from '$lib/api/client';
+    import { collections as collectionsApi, ApiError } from '#lib/api/client.js';
     import { goto } from '$app/navigation';
-    import { toastStore } from '$lib/stores/toast.svelte';
-    import { lightboxStore } from '$lib/stores/lightbox.svelte';
-    import { collectionEvents } from '$lib/stores/collectionEvents';
-    import type { Collection } from '$lib/api/types';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
+    import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
+    import { collectionEvents } from '#lib/stores/collectionEvents.js';
+    import type { Collection } from '#lib/api/types.js';
 
     interface Props {
         /** One or more file paths to manage. Single-item: [path]. Bulk: [path, ...] */

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
-import type { MediaFile, DirectoryListing, CollectionDetail } from '$lib/api/types';
+import type { MediaFile, DirectoryListing, CollectionDetail } from '#lib/api/types.js';
 
 function img(name: string, id = 0): MediaFile {
     return {
@@ -21,13 +21,13 @@ const { listMock, membershipsMock, getMock } = vi.hoisted(() => ({
     getMock: vi.fn()
 }));
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     media: { list: listMock },
     collections: { memberships: membershipsMock, get: getMock }
 }));
 
 // Import store AFTER mock is set up.
-import { galleryStore } from '$lib/stores/gallery.svelte';
+import { galleryStore } from '#lib/stores/gallery.svelte.js';
 
 function makeListing(items: MediaFile[]): DirectoryListing {
     return {

@@ -33,7 +33,7 @@ const { getDetailMock } = vi.hoisted(() => {
     };
 });
 
-vi.mock('$lib/api/client', () => ({
+vi.mock('#lib/api/client.js', () => ({
     collections: {
         get: getDetailMock,
         rename: vi.fn(),
@@ -47,7 +47,7 @@ vi.mock('$lib/api/client', () => ({
     }
 }));
 
-vi.mock('$lib/stores/gallery.svelte', () => ({
+vi.mock('#lib/stores/gallery.svelte.js', () => ({
     galleryStore: {
         selectionMode: false,
         selectedCount: 0,
@@ -66,10 +66,10 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
         getSelectedItems: vi.fn().mockReturnValue([])
     }
 }));
-vi.mock('$lib/stores/lightbox.svelte', () => ({
+vi.mock('#lib/stores/lightbox.svelte.js', () => ({
     lightboxStore: { open: false, show: vi.fn(), close: vi.fn() }
 }));
-vi.mock('$lib/stores/toast.svelte', () => ({
+vi.mock('#lib/stores/toast.svelte.js', () => ({
     toastStore: { error: vi.fn(), success: vi.fn() }
 }));
 

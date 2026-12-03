@@ -620,7 +620,7 @@ func TestDatabaseIntegration(t *testing.T) {
 ```typescript
 import { describe, test, expect } from 'vitest';
 import { render } from '@testing-library/svelte';
-import GalleryItem from '$lib/components/gallery/GalleryItem.svelte';
+import GalleryItem from '#lib/components/gallery/GalleryItem.svelte';
 
 describe('GalleryItem', () => {
     test('renders image thumbnail', () => {

@@ -2,11 +2,11 @@
     import { onMount } from 'svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
-    import { playlists as playlistsApi } from '$lib/api/client';
-    import type { Playlist, PlaylistItem } from '$lib/api/types';
-    import VideoPlayer from '$lib/components/lightbox/VideoPlayer.svelte';
-    import { controlsStore } from '$lib/stores/controls.svelte';
-    import { toastStore } from '$lib/stores/toast.svelte';
+    import { playlists as playlistsApi } from '#lib/api/client.js';
+    import type { Playlist, PlaylistItem } from '#lib/api/types.js';
+    import VideoPlayer from '#lib/components/lightbox/VideoPlayer.svelte';
+    import { controlsStore } from '#lib/stores/controls.svelte.js';
+    import { toastStore } from '#lib/stores/toast.svelte.js';
 
     let playlist = $state<Playlist | null>(null);
     let loading = $state(true);
