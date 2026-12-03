@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.0] - Unreleased
+
+### Added
+
+- feat(ui): the collection page now shows the selection toolbar, with a **Remove** button that takes the selected items out of the collection directly. Previously the only way was to select the items, open the collections menu and click the same collection again. ([#728](https://github.com/djryanj/media-viewer/issues/728))
+
+### Fixed
+
+- fix(ui): on the collection page, Select All, shift-range select, drag-select and bulk tag/favorite now operate on the collection's items; the page previously never handed its items to the gallery store. ([#728](https://github.com/djryanj/media-viewer/issues/728))
+- fix(ui): items removed from a collection (via the collections panel, the lightbox or the new Remove button) now disappear from the open collection view immediately instead of staying until the page is reloaded. ([#728](https://github.com/djryanj/media-viewer/issues/728))
+
 ## [0.20.4] - 11-28-2026
 
 ### Changed

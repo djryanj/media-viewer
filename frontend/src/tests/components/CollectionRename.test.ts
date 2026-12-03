@@ -61,7 +61,10 @@ vi.mock('$lib/stores/gallery.svelte', () => ({
         updateItem: vi.fn(),
         addFavorite: vi.fn(),
         removeFavorite: vi.fn(),
-        favorites: []
+        favorites: [],
+        setItems: vi.fn(),
+        clearSelection: vi.fn(),
+        getSelectedItems: vi.fn().mockReturnValue([])
     }
 }));
 
