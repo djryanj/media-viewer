@@ -3,6 +3,7 @@
     import { goto } from '$app/navigation';
     import { toastStore } from '$lib/stores/toast.svelte';
     import { lightboxStore } from '$lib/stores/lightbox.svelte';
+    import { collectionEvents } from '$lib/stores/collectionEvents';
     import type { Collection } from '$lib/api/types';
 
     interface Props {
@@ -77,6 +78,7 @@
             if (isFullMember) {
                 // Remove all paths from this collection
                 await collectionsApi.removeItems(col.id, itemPaths);
+                collectionEvents.emitRemoved(col.id, itemPaths);
                 const next = new Set(fullMemberIds);
                 next.delete(col.id);
                 fullMemberIds = next;

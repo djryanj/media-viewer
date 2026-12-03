@@ -1,12 +1,30 @@
 <script lang="ts">
     import { tick } from 'svelte';
     import { galleryStore, type TypeFilter } from '$lib/stores/gallery.svelte';
-    import { favorites, tags } from '$lib/api/client';
+    import { favorites, tags, collections as collectionsApi } from '$lib/api/client';
+    import { collectionEvents } from '$lib/stores/collectionEvents';
     import { toastStore } from '$lib/stores/toast.svelte';
     import { tagClipboard } from '$lib/stores/tagClipboard.svelte';
     import TagPanel from '$lib/components/ui/TagPanel.svelte';
     import CollectionsPanel from '$lib/components/lightbox/CollectionsPanel.svelte';
     import MergeTagsModal from '$lib/components/gallery/MergeTagsModal.svelte';
+
+    /** When set, the toolbar is showing this collection's contents and offers direct removal. */
+    let { collectionId }: { collectionId?: number } = $props();
+
+    async function removeFromCollection() {
+        if (collectionId === undefined) return;
+        const paths = galleryStore.getSelectedItems().map((i) => i.path);
+        if (!paths.length) return;
+        try {
+            await collectionsApi.removeItems(collectionId, paths);
+            collectionEvents.emitRemoved(collectionId, paths);
+            galleryStore.clearSelection();
+            toastStore.success(`Removed ${paths.length} item(s) from collection`);
+        } catch {
+            toastStore.error('Failed to remove from collection');
+        }
+    }
 
     const typeFilters: { value: TypeFilter; label: string }[] = [
         { value: 'all', label: 'All' },
@@ -147,6 +165,25 @@
             <span class="sel-count">{galleryStore.selectedCount} selected</span>
             <div class="sel-actions">
                 <button class="tb-btn" onclick={galleryStore.selectAll}>All</button>
+                {#if collectionId !== undefined}
+                    <button
+                        class="tb-btn"
+                        onclick={removeFromCollection}
+                        aria-label="Remove from collection"
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            aria-hidden="true"
+                        >
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                        </svg>
+                        Remove
+                    </button>
+                {/if}
                 <button
                     class="tb-btn"
                     class:active={collectionsPanelOpen}
