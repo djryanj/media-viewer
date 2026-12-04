@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- feat(ui): collections are reordered by dragging items in the grid itself, on mouse and touch (press and hold, then drag), replacing the separate Reorder / Save / Cancel list mode. The new order is saved automatically (saves are serialized; a failed save restores the previous order). **Reverse order** stays in the header. ([#729](https://github.com/djryanj/media-viewer/issues/729))
+- feat(ui): removing items from a collection shows an **Undo** toast that restores them to their original positions. Toasts can now carry an action button. ([#729](https://github.com/djryanj/media-viewer/issues/729))
 - feat(ui): the collection page now shows the selection toolbar, with a **Remove** button that takes the selected items out of the collection directly. Previously the only way was to select the items, open the collections menu and click the same collection again. ([#728](https://github.com/djryanj/media-viewer/issues/728))
 
 ### Fixed
 
+- fix(ui): drag-to-reorder in the favorites strip now works on touch screens (press, hold, then drag); it previously used HTML5 drag-and-drop, which does not fire on touch. Quick successive reorders are no longer dropped while a save is in flight. ([#729](https://github.com/djryanj/media-viewer/issues/729))
+- fix(ui): the collection page no longer shows the type-filter chips and sort menu, which reloaded the last-browsed folder into the gallery store instead of acting on the collection. ([#729](https://github.com/djryanj/media-viewer/issues/729))
 - fix(ui): on the collection page, Select All, shift-range select, drag-select and bulk tag/favorite now operate on the collection's items; the page previously never handed its items to the gallery store. ([#728](https://github.com/djryanj/media-viewer/issues/728))
 - fix(ui): items removed from a collection (via the collections panel, the lightbox or the new Remove button) now disappear from the open collection view immediately instead of staying until the page is reloaded. ([#728](https://github.com/djryanj/media-viewer/issues/728))
 

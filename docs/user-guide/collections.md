@@ -79,8 +79,12 @@ Opening a collection switches the gallery into that collection's ordered view. T
 You can then:
 
 - Browse only the items in that collection.
-- Reorder items more directly in the collection view.
+- **Reorder by dragging** items directly in the grid. On desktop, drag an item onto the position you want. On touch devices, press and hold an item until it lifts, then drag it; moving your finger before it lifts just scrolls. The new order is saved automatically.
+- Use **Reverse order** in the header to flip the whole collection.
+- **Select** items (click the dot in an item's corner; on touch, hold an item still and choose **Select**) to use the selection bar: **Remove** takes the selected items out of the collection, and the usual Collections, Tag and Favorite actions work on the selection.
 - Open collection ordering from the manager or from the lightbox.
+
+Removing items shows an **Undo** button for a few seconds, which puts them back in their original positions.
 
 The lightbox also respects collection order when you open a collection from there.
 
@@ -91,7 +95,7 @@ The collections manager gives you a compact overview of your collections and sup
 - browsing a collection
 - searching collections by name
 - renaming a collection
-- reordering items in a collection
+- reordering items in a collection by dragging
 - deleting a collection
 
 Recent collections are shown first where it helps speed up repeat actions.

@@ -20,7 +20,6 @@
             await collectionsApi.removeItems(collectionId, paths);
             collectionEvents.emitRemoved(collectionId, paths);
             galleryStore.clearSelection();
-            toastStore.success(`Removed ${paths.length} item(s) from collection`);
         } catch {
             toastStore.error('Failed to remove from collection');
         }
@@ -303,8 +302,9 @@
                 <button class="tb-btn cancel" onclick={galleryStore.clearSelection}>Cancel</button>
             </div>
         </div>
-    {:else}
-        <!-- Default toolbar -->
+    {:else if collectionId === undefined}
+        <!-- Default toolbar (hidden on a collection page: its manual order is the order,
+             and the folder-oriented filter/sort controls would reload the last folder). -->
         <div class="default-bar">
             <!-- Type filter chips -->
             <div class="type-filters" role="group" aria-label="Filter by type">

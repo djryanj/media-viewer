@@ -5,7 +5,18 @@
 <div class="toast-container" role="status" aria-live="polite" aria-atomic="false">
     {#each toastStore.toasts as toast (toast.id)}
         <div class="toast toast--{toast.variant}">
-            <span>{toast.message}</span>
+            <span class="toast-message">{toast.message}</span>
+            {#if toast.action}
+                <button
+                    class="toast-action"
+                    onclick={async () => {
+                        toastStore.dismiss(toast.id);
+                        await toast.action?.onclick();
+                    }}
+                >
+                    {toast.action.label}
+                </button>
+            {/if}
             <button
                 class="toast-close"
                 onclick={() => toastStore.dismiss(toast.id)}
@@ -64,6 +75,27 @@
         background: var(--color-surface-3);
         color: var(--color-text);
         border: 1px solid var(--color-border);
+    }
+
+    .toast-message {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .toast-action {
+        background: none;
+        border: 1px solid currentColor;
+        border-radius: var(--radius-md);
+        color: inherit;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 600;
+        padding: var(--spacing-1) var(--spacing-3);
+        flex-shrink: 0;
+    }
+
+    .toast-action:hover {
+        background: rgba(0, 0, 0, 0.12);
     }
 
     .toast-close {

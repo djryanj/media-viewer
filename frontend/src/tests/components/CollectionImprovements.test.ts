@@ -85,10 +85,6 @@ import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
 import GalleryItem from '#lib/components/gallery/GalleryItem.svelte';
 import { toastStore } from '#lib/stores/toast.svelte.js';
 
-function names(container: HTMLElement): string[] {
-    return [...container.querySelectorAll('.reorder-name')].map((e) => e.textContent ?? '');
-}
-
 describe('Collection detail — delete', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -118,31 +114,6 @@ describe('Collection detail — delete', () => {
         await fireEvent.click(await screen.findByLabelText('Delete collection'));
         await waitFor(() => expect(toastStore.error).toHaveBeenCalled());
         expect(mocks.goto).not.toHaveBeenCalled();
-    });
-});
-
-describe('Collection detail — reverse order', () => {
-    beforeEach(() => vi.clearAllMocks());
-
-    it('reverses the order shown in the reorder dialog with one click, and saves it', async () => {
-        mocks.reorder.mockResolvedValue({});
-        const { container } = render(CollectionDetailPage);
-        await fireEvent.click(await screen.findByRole('button', { name: 'Reorder' }));
-        expect(names(container)).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
-
-        await fireEvent.click(screen.getByRole('button', { name: 'Reverse order' }));
-        expect(names(container)).toEqual(['c.jpg', 'b.jpg', 'a.jpg']);
-
-        await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-        await waitFor(() =>
-            expect(mocks.reorder).toHaveBeenCalledWith(1, ['/c.jpg', '/b.jpg', '/a.jpg'])
-        );
-    });
-
-    it('is not offered outside reorder mode', async () => {
-        render(CollectionDetailPage);
-        await screen.findByRole('button', { name: 'Reorder' });
-        expect(screen.queryByRole('button', { name: 'Reverse order' })).toBeNull();
     });
 });
 

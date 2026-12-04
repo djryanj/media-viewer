@@ -5,6 +5,7 @@
     import { galleryStore } from '#lib/stores/gallery.svelte.js';
     import { goto } from '$app/navigation';
     import type { MediaFile } from '#lib/api/types.js';
+    import { sortable } from '#lib/utils/sortable.js';
 
     let { items }: { items: MediaFile[] } = $props();
 
@@ -38,57 +39,39 @@
         orderedItems = [...items];
     });
 
-    // ── Drag-and-drop (pointer-based so it works on touch too) ────────────────
-    let dragIndex = $state<number | null>(null);
-    let overIndex = $state<number | null>(null);
+    // ── Drag to reorder ───────────────────────────────────────────────────────
+    // Pointer-based (see utils/sortable.ts) so it works with mouse, pen and touch:
+    // mouse drags directly; touch presses and holds, then drags.
     let saving = $state(false);
+    let pendingOrder: MediaFile[] | null = null;
 
-    function handleDragStart(e: DragEvent, idx: number) {
-        dragIndex = idx;
-        e.dataTransfer!.effectAllowed = 'move';
-        e.dataTransfer!.setData('text/plain', String(idx));
-    }
-
-    function handleDragOver(e: DragEvent, idx: number) {
-        e.preventDefault();
-        e.dataTransfer!.dropEffect = 'move';
-        overIndex = idx;
-    }
-
-    function handleDragLeave() {
-        overIndex = null;
-    }
-
-    function handleDrop(e: DragEvent, targetIdx: number) {
-        e.preventDefault();
-        if (dragIndex === null || dragIndex === targetIdx) {
-            dragIndex = null;
-            overIndex = null;
-            return;
-        }
+    function handleReorder(from: number, to: number) {
         const next = [...orderedItems];
-        const [moved] = next.splice(dragIndex, 1);
-        next.splice(targetIdx, 0, moved);
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
         orderedItems = next;
-        dragIndex = null;
-        overIndex = null;
         persistOrder(next);
     }
 
-    function handleDragEnd() {
-        dragIndex = null;
-        overIndex = null;
-    }
-
+    // Saves are serialized; if more reorders arrive while one is in flight, only
+    // the latest order is sent next.
     async function persistOrder(ordered: MediaFile[]) {
+        pendingOrder = ordered;
         if (saving) return;
         saving = true;
         try {
-            await favApi.order(ordered.map((i) => i.path));
-            galleryStore.setFavorites(ordered);
-        } catch {
-            toastStore.error('Failed to save favorites order');
-            orderedItems = [...items]; // revert on error
+            while (pendingOrder) {
+                const batch = pendingOrder;
+                pendingOrder = null;
+                try {
+                    await favApi.order(batch.map((i) => i.path));
+                    galleryStore.setFavorites(batch);
+                } catch {
+                    toastStore.error('Failed to save favorites order');
+                    pendingOrder = null;
+                    orderedItems = [...items]; // revert on error
+                }
+            }
         } finally {
             saving = false;
         }
@@ -191,31 +174,32 @@
         class:fade-left={canScrollLeft}
         class:fade-right={canScrollRight}
     >
-        <div class="strip-scroll" bind:this={scrollEl}>
-            {#each orderedItems as item, idx (item.path)}
+        <div
+            class="strip-scroll"
+            bind:this={scrollEl}
+            use:sortable={{
+                itemSelector: '.strip-item',
+                enabled: removalPending === null,
+                onstart: () => {
+                    cancelItemPress();
+                    removalPending = null;
+                },
+                onreorder: handleReorder
+            }}
+        >
+            {#each orderedItems as item (item.path)}
                 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
                 <!-- svelte-ignore a11y_click_events_have_key_events -->
                 <div
                     class="strip-item"
-                    class:drag-over={overIndex === idx && dragIndex !== idx}
-                    class:dragging={dragIndex === idx}
                     class:removal-pending={removalPending === item.path}
                     role="img"
                     aria-label={item.name}
-                    draggable="true"
                     onpointerdown={(e) => startItemPress(e, item.path)}
                     onpointermove={handleItemPointerMove}
                     onpointerup={cancelItemPress}
                     onpointercancel={cancelItemPress}
                     onclick={(e) => handleItemClick(e, item)}
-                    ondragstart={(e) => {
-                        removalPending = null;
-                        handleDragStart(e, idx);
-                    }}
-                    ondragover={(e) => handleDragOver(e, idx)}
-                    ondragleave={handleDragLeave}
-                    ondrop={(e) => handleDrop(e, idx)}
-                    ondragend={handleDragEnd}
                 >
                     {#if item.thumbnailUrl && item.type !== 'playlist'}
                         <img
@@ -389,12 +373,20 @@
         opacity: 0.85;
     }
 
-    .strip-item.dragging {
-        opacity: 0.4;
-        cursor: grabbing;
+    /* Set by the `sortable` action while reordering */
+    .strip-item:global([data-sort-ready]) {
+        transform: scale(1.08);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
     }
 
-    .strip-item.drag-over {
+    .strip-item:global([data-sorting]) {
+        transition: none;
+        opacity: 0.85;
+        cursor: grabbing;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+    }
+
+    .strip-item:global([data-sort-over]) {
         outline: 2px solid var(--color-primary);
     }
 

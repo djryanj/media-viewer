@@ -8,16 +8,23 @@
     import { toastStore } from '#lib/stores/toast.svelte.js';
     import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
     import GalleryContextMenu from './GalleryContextMenu.svelte';
+    import { sortable } from '#lib/utils/sortable.js';
 
     let {
         items,
         onitemupdate,
-        externalScroll = false
+        externalScroll = false,
+        reorderable = false,
+        onreorder
     }: {
         items: MediaFile[];
         onitemupdate?: (path: string, patch: Partial<MediaFile>) => void;
         /** When true the gallery renders no infinite-scroll sentinels (caller manages pagination). */
         externalScroll?: boolean;
+        /** Let the user drag items to reorder them (mouse: drag; touch: press, hold, drag). */
+        reorderable?: boolean;
+        /** Called on drop with the dragged item's index and its new index. */
+        onreorder?: (from: number, to: number) => void;
     } = $props();
 
     // Only media files (not folders) go into the lightbox
@@ -85,7 +92,12 @@
         return [collectionsItem.path];
     });
 
+    // True while an item is being dragged to a new position.
+    let reordering = false;
+
     function handleLongPress(item: MediaFile) {
+        // A long press that turned into a drag must not also open the menu.
+        if (reordering) return;
         // Show context menu for all item types (including folders).
         contextItem = item;
     }
@@ -219,6 +231,14 @@
     id="gallery"
     role="list"
     bind:this={galleryEl}
+    use:sortable={{
+        itemSelector: '.gallery-item',
+        enabled: reorderable && !galleryStore.selectionMode,
+        canStart: () => !contextItem,
+        onstart: () => (reordering = true),
+        onend: () => (reordering = false),
+        onreorder: (from, to) => onreorder?.(from, to)
+    }}
     onpointerdown={handleGalleryPointerDown}
     onpointermove={handleGalleryPointerMove}
     onpointerup={handleGalleryPointerUp}

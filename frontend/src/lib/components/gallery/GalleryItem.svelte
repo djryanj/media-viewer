@@ -393,6 +393,24 @@
         transform: scale(0.97);
     }
 
+    /* Drag-to-reorder states, set by the `sortable` action (see utils/sortable.ts) */
+    .gallery-item:global([data-sort-ready]) {
+        transform: scale(1.05);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    .gallery-item:global([data-sorting]) {
+        transition: none;
+        opacity: 0.9;
+        cursor: grabbing;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .gallery-item:global([data-sort-over]) {
+        outline: 3px solid var(--color-primary);
+        outline-offset: -3px;
+    }
+
     .gallery-item.selected .thumb-wrap {
         outline: 3px solid var(--color-primary);
     }

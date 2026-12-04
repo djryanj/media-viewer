@@ -88,4 +88,19 @@ describe('toastStore', () => {
         toastStore.dismiss(99999);
         expect(toastStore.toasts).toHaveLength(1);
     });
+
+    it('success() can carry an action, and keeps the toast around longer for it', () => {
+        const onclick = vi.fn();
+        toastStore.success('Removed', { action: { label: 'Undo', onclick } });
+        expect(toastStore.toasts[0].action?.label).toBe('Undo');
+        vi.advanceTimersByTime(4000); // a plain success toast would be gone by now
+        expect(toastStore.toasts).toHaveLength(1);
+        vi.advanceTimersByTime(5000);
+        expect(toastStore.toasts).toHaveLength(0);
+    });
+
+    it('plain toasts have no action', () => {
+        toastStore.success('Hi');
+        expect(toastStore.toasts[0].action).toBeUndefined();
+    });
 });
