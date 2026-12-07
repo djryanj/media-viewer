@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.1] - Unreleased
+
+### Fixed
+
+- fix(ui): dragging the gallery scrubber (or scrolling during a jump) in a large folder no longer crashes the page with a 500 error. Overlapping jump / load-more / load-previous requests could merge a stale page into a newer one, duplicating rows and triggering Svelte's `each_key_duplicate`; the gallery store now discards responses from superseded requests. ([#740](https://github.com/djryanj/media-viewer/issues/740))
+
 ## [0.21.0] - 12-04-2026
 
 ### Added
