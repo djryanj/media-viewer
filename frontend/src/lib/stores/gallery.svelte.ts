@@ -146,6 +146,12 @@ type GalleryState = {
 
 function createGalleryStore() {
     const initSort = loadSortPrefs();
+    // Bumped whenever the loaded window is replaced (navigate, jumpTo, filter
+    // change). Paging requests remember the epoch they started under and drop
+    // their response if it changed, so a slow stale response can never be
+    // merged into a newer window (which would duplicate rows / break keys).
+    let epoch = 0;
+
     let state = $state<GalleryState>({
         path: '',
         listing: null,
@@ -263,6 +269,10 @@ function createGalleryStore() {
             state.isDragging = false;
             state.typeFilter = 'all';
 
+            const myEpoch = ++epoch;
+            state.loadingMore = false;
+            state.loadingPrev = false;
+
             // Restore from cache when navigating back to a previously-visited path.
             if (!isSamePath) {
                 const cached = pathCache.get(path);
@@ -294,15 +304,17 @@ function createGalleryStore() {
                     state.order,
                     state.typeFilter
                 );
+                if (myEpoch !== epoch) return false;
                 state.listing = page;
                 state.favorites = page.favorites ?? [];
                 state.items = page.items;
                 state.totalItems = page.totalItems;
                 state.loadOffset = 0;
             } catch (e) {
+                if (myEpoch !== epoch) return false;
                 state.error = e instanceof Error ? e.message : 'Failed to load directory';
             } finally {
-                state.loading = false;
+                if (myEpoch === epoch) state.loading = false;
             }
             // Apply collection ordering in the background so initial render is
             // not delayed, then items snap into collection order.
@@ -362,6 +374,7 @@ function createGalleryStore() {
             if (state.loadingMore || state.loading) return;
             if (state.loadOffset + state.items.length >= state.totalItems) return;
             state.loadingMore = true;
+            const myEpoch = epoch;
             const nextOffset = state.loadOffset + state.items.length;
             try {
                 const page = await mediaApi.list(
@@ -372,12 +385,13 @@ function createGalleryStore() {
                     state.order,
                     state.typeFilter
                 );
+                if (myEpoch !== epoch) return;
                 state.items = [...state.items, ...page.items];
                 state.totalItems = page.totalItems;
             } catch {
                 // Silently ignore — scroll back to retry
             } finally {
-                state.loadingMore = false;
+                if (myEpoch === epoch) state.loadingMore = false;
             }
             void this.applyCollectionOrdering();
         },
@@ -393,6 +407,9 @@ function createGalleryStore() {
             // Start half a page before the target so there is content above.
             const half = Math.floor(PAGE_SIZE / 2);
             const startOffset = Math.max(0, clamped - half);
+            const myEpoch = ++epoch;
+            state.loadingMore = false;
+            state.loadingPrev = false;
             state.loading = true;
             state.error = null;
             state.items = [];
@@ -406,17 +423,19 @@ function createGalleryStore() {
                     state.order,
                     state.typeFilter
                 );
+                if (myEpoch !== epoch) return clamped - startOffset;
                 state.listing = page;
                 if (page.favorites) state.favorites = page.favorites;
                 state.items = page.items;
                 state.totalItems = page.totalItems;
                 state.loadOffset = startOffset;
             } catch (e) {
+                if (myEpoch !== epoch) return clamped - startOffset;
                 state.error = e instanceof Error ? e.message : 'Failed to load';
                 state.loadOffset = 0;
                 return 0;
             } finally {
-                state.loading = false;
+                if (myEpoch === epoch) state.loading = false;
             }
             // Relative index of the target within the loaded window.
             return clamped - startOffset;
@@ -429,6 +448,7 @@ function createGalleryStore() {
         async loadPrev(): Promise<number> {
             if (state.loadingPrev || state.loading || state.loadOffset === 0) return 0;
             state.loadingPrev = true;
+            const myEpoch = epoch;
             const fetchOffset = Math.max(0, state.loadOffset - PAGE_SIZE);
             const fetchSize = state.loadOffset - fetchOffset;
             try {
@@ -440,6 +460,7 @@ function createGalleryStore() {
                     state.order,
                     state.typeFilter
                 );
+                if (myEpoch !== epoch) return 0;
                 state.items = [...page.items, ...state.items];
                 state.loadOffset = fetchOffset;
                 state.totalItems = page.totalItems;
@@ -447,7 +468,7 @@ function createGalleryStore() {
             } catch {
                 return 0;
             } finally {
-                state.loadingPrev = false;
+                if (myEpoch === epoch) state.loadingPrev = false;
             }
         },
 
@@ -455,6 +476,9 @@ function createGalleryStore() {
             if (state.typeFilter === filter) return;
             state.typeFilter = filter;
             // Reload from the server with the new filter so pagination is correct.
+            const myEpoch = ++epoch;
+            state.loadingMore = false;
+            state.loadingPrev = false;
             state.loading = true;
             state.error = null;
             state.items = [];
@@ -469,14 +493,16 @@ function createGalleryStore() {
                     state.order,
                     state.typeFilter
                 );
+                if (myEpoch !== epoch) return;
                 state.listing = page;
                 if (page.favorites) state.favorites = page.favorites;
                 state.items = page.items;
                 state.totalItems = page.totalItems;
             } catch (e) {
+                if (myEpoch !== epoch) return;
                 state.error = e instanceof Error ? e.message : 'Failed to load directory';
             } finally {
-                state.loading = false;
+                if (myEpoch === epoch) state.loading = false;
             }
         },
 
