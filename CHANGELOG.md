@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.21.1] - Unreleased
 
+### Changed
+
+- fix(deps): update module golang.org/x/crypto to v0.60.0 ([#739](https://github.com/djryanj/media-viewer/pull/739))
+
 ### Fixed
 
 - fix(ui): dragging the gallery scrubber (or scrolling during a jump) in a large folder no longer crashes the page with a 500 error. Overlapping jump / load-more / load-previous requests could merge a stale page into a newer one, duplicating rows and triggering Svelte's `each_key_duplicate`; the gallery store now discards responses from superseded requests. ([#740](https://github.com/djryanj/media-viewer/issues/740))
