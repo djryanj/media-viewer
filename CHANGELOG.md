@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- build(deps): bump renovatebot/github-action from 46.3.15 to 48.0.1 ([#727](https://github.com/djryanj/media-viewer/pull/727))
 - chore(deps): update github actions ([#736](https://github.com/djryanj/media-viewer/pull/736))
 - chore(deps): update alpine docker tag to v3.25 ([#737](https://github.com/djryanj/media-viewer/pull/737))
 - chore(deps): update node.js to v26.14.0 ([#738](https://github.com/djryanj/media-viewer/pull/738))
