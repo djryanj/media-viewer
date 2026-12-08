@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- chore(deps): update alpine docker tag to v3.25 ([#737](https://github.com/djryanj/media-viewer/pull/737))
 - chore(deps): update node.js to v26.14.0 ([#738](https://github.com/djryanj/media-viewer/pull/738))
 - fix(deps): update module golang.org/x/crypto to v0.60.0 ([#739](https://github.com/djryanj/media-viewer/pull/739))
 
