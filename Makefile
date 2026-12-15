@@ -40,7 +40,7 @@ FORCE ?= 0
 
 .PHONY: all \
         build build-all resetpw release-build \
-        prepare-release tag-release \
+        prepare-release tag-release changelog-bots changelog-bots-test \
         run dev dev-info dev-proxy dev-frontend dev-full \
         test test-short test-package test-failures \
         test-coverage test-coverage-report test-coverage-merge \
@@ -141,9 +141,17 @@ _check-version:
 		exit 1; \
 	}
 
+# Dependabot/Renovate PRs no longer edit CHANGELOG.md (every one of them inserted at the
+# same line, so merging one conflicted all the rest). prepare-release calls this instead.
+changelog-bots: ## Add CHANGELOG.md entries for bot PRs merged since the last release tag (usage: make changelog-bots VERSION=vX.Y.Z)
+	@bash scripts/changelog-bots.sh "$(VERSION_NUM)"
+
+changelog-bots-test: ## Offline tests for changelog-bots (throwaway git repos, no network)
+	@bash scripts/changelog-bots.test.sh
+
 # prepare-release VERSION=vX.Y.Z
 #   Creates a release/vX.Y.Z branch from a clean main, bumps frontend/package.json,
-#   stamps the changelog date, commits, and pushes. Run this before opening the
+#   adds changelog entries for merged bot PRs, stamps the changelog date, commits, and pushes. Run this before opening the
 #   release PR.
 prepare-release: _check-version
 	@echo "─── Checking working tree is clean ───────────────────────────────────"
@@ -161,6 +169,11 @@ prepare-release: _check-version
 	@git checkout -b release/$(VERSION_TAG)
 	@echo "─── Bumping frontend/package.json to $(VERSION_NUM) ─────────────────"
 	@cd $(FRONTEND_DIR) && npm version $(VERSION_NUM) --no-git-tag-version --allow-same-version
+	@echo "─── Adding bot PR entries to CHANGELOG.md ────────────────────────────"
+	@# Dependabot/Renovate PRs no longer edit CHANGELOG.md; their entries are written
+	@# here, once, from the merges since the last release tag. This also opens the
+	@# "Unreleased" section if there is none, so the stamping below has one.
+	@bash ./scripts/changelog-bots.sh "$(VERSION_NUM)"
 	@echo "─── Stamping CHANGELOG.md ────────────────────────────────────────────"
 	@ESCAPED=$$(printf '%s' '$(VERSION_NUM)' | sed 's/\./\\./g'); \
 	 TODAY=$$(date -u '+%m-%d-%Y'); \
@@ -1258,7 +1271,7 @@ help:
 	@echo "═══════════════════════════════════════════════════════════════════"
 	@echo " Release"
 	@echo "═══════════════════════════════════════════════════════════════════"
-	@echo "  prepare-release    Create release branch, bump package.json, stamp changelog"
+	@echo "  prepare-release    Create release branch, bump package.json, add bot PR changelog entries, stamp changelog"
 	@echo "                       make prepare-release VERSION=v0.15.0"
 	@echo "  tag-release        Tag main and push to trigger the release workflow"
 	@echo "                       make tag-release VERSION=v0.15.0"
