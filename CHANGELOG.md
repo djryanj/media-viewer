@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.3] - Unreleased
+
+### Changed
+
+- refactor(ui): replace deprecated Svelte 5 APIs so the frontend builds without warnings: `class:` directives become `class` arrays, `{@const}` becomes `{const $derived}`, and `use:` actions become `{@attach}` attachments. No behavior change. ([#757](https://github.com/djryanj/media-viewer/issues/757))
+
+### Fixed
+
+- fix(ui): remove the ignored Vite `manualChunks` option (replaced with rolldown `codeSplitting`) and lazy-load `hls.js` only when a transcoded video is played, so the ~580 kB library is no longer part of the initial page load. ([#757](https://github.com/djryanj/media-viewer/issues/757))
+
 ## [0.21.2] - 12-21-2026
 
 ### Changed
