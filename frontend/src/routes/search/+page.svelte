@@ -422,8 +422,8 @@
     <div class="tag-filter-bar" role="group" aria-label="Filter by tag">
         <span class="tag-filter-label">Filter:</span>
         {#each uniqueTags as tag}
-            {@const isIncluded = tagFilters.included.has(tag)}
-            {@const isExcluded = tagFilters.excluded.has(tag)}
+            {const isIncluded = $derived(tagFilters.included.has(tag))}
+            {const isExcluded = $derived(tagFilters.excluded.has(tag))}
             <div class="tag-pill" class:included={isIncluded} class:excluded={isExcluded}>
                 <button
                     class="tag-pill-name"

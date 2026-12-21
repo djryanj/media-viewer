@@ -119,7 +119,7 @@
 
 <div class="tag-panel" class:compact>
     {#if activeTag}
-        {@const tag = activeTag}
+        {const tag = $derived(activeTag)}
         <div class="tag-menu" role="group" aria-label="Actions for tag {tag}">
             <span class="tag-menu-title">{tag}</span>
             <button type="button" onclick={() => search(tag, false)}>Search for tag</button>

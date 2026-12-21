@@ -469,7 +469,7 @@
                 aria-label="Tag suggestions"
             >
                 {#each suggestions as s, i (s.name)}
-                    {@const groupChanged = i === 0 || suggestions[i - 1].group !== s.group}
+                    {const groupChanged = $derived(i === 0 || suggestions[i - 1].group !== s.group)}
                     {#if groupChanged && s.group !== 'all'}
                         <li class="suggestion-header" role="presentation">
                             {s.group === 'related' ? 'Related' : 'Recent'}
