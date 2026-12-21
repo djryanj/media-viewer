@@ -2,6 +2,7 @@
     import { goto } from '$app/navigation';
     import type { MediaFile } from '#lib/api/types.js';
     import { lazyLoad } from '#lib/utils/intersection.js';
+    import { fromAction } from 'svelte/attachments';
     import { galleryStore } from '#lib/stores/gallery.svelte.js';
     import TagOverflowPopover from './TagOverflowPopover.svelte';
 
@@ -168,10 +169,12 @@
 </script>
 
 <div
-    class="gallery-item"
-    class:selected
-    class:folder={isFolder}
-    class:selection-mode={selectionMode}
+    class={[
+        'gallery-item',
+        selected && 'selected',
+        isFolder && 'folder',
+        selectionMode && 'selection-mode'
+    ]}
     role="button"
     tabindex="0"
     data-path={item.path}
@@ -193,7 +196,7 @@
         {#if hasThumb}
             <!-- Lazy-loaded thumbnail via IntersectionObserver -->
             <img
-                use:lazyLoad={{ src: item.thumbnailUrl! }}
+                {@attach fromAction(lazyLoad, () => ({ src: item.thumbnailUrl! }))}
                 alt={item.name}
                 class="thumb"
                 loading="lazy"
@@ -288,8 +291,7 @@
 
         <!-- Favorite toggle button — visible on hover (desktop), in selection mode, or when favorited -->
         <button
-            class="favorite-btn"
-            class:favorited={item.isFavorite}
+            class={['favorite-btn', item.isFavorite && 'favorited']}
             type="button"
             onpointerdown={handleStarPointerDown}
             onclick={handleStarClick}
@@ -314,8 +316,7 @@
         {#if !isFolder}
             <div class="selection-overlay" aria-hidden="true">
                 <button
-                    class="checkbox"
-                    class:checked={selected}
+                    class={['checkbox', selected && 'checked']}
                     onpointerdown={handleCheckboxPointerDown}
                     onclick={handleCheckboxClick}
                     tabindex="-1"

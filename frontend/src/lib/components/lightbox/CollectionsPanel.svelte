@@ -206,14 +206,12 @@
         {:else}
             <ul class="cp-list">
                 {#each visibleCollections as col}
-                    {@const isFull = fullMemberIds.has(col.id)}
-                    {@const isPartial = partialMemberIds.has(col.id)}
-                    {@const isToggling = toggling.has(col.id)}
+                    {const isFull = $derived(fullMemberIds.has(col.id))}
+                    {const isPartial = $derived(partialMemberIds.has(col.id))}
+                    {const isToggling = $derived(toggling.has(col.id))}
                     <li class="cp-row">
                         <button
-                            class="cp-item"
-                            class:member={isFull}
-                            class:partial={isPartial}
+                            class={['cp-item', isFull && 'member', isPartial && 'partial']}
                             onclick={() => toggle(col)}
                             disabled={isToggling}
                             aria-pressed={isFull}

@@ -130,8 +130,7 @@
 
                 <li>
                     <button
-                        class="menu-action"
-                        class:favorited={item.isFavorite}
+                        class={['menu-action', item.isFavorite && 'favorited']}
                         type="button"
                         onclick={() => {
                             ontogglefavorite(item);

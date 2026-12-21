@@ -452,8 +452,7 @@
             <div class="tabs" role="tablist">
                 {#each [['security', 'Security'], ['passkeys', 'Passkeys'], ['library', 'Library'], ['tags', 'Tags'], ['system', 'System'], ['about', 'About']] as [Tab, string][] as [id, label]}
                     <button
-                        class="tab"
-                        class:active={activeTab === id}
+                        class={['tab', activeTab === id && 'active']}
                         role="tab"
                         aria-selected={activeTab === id}
                         onclick={() => (activeTab = id)}
@@ -940,9 +939,9 @@
                         <h3 class="section-title">Worker status</h3>
                         <div class="worker-list">
                             {#each [['Indexer', systemStatus?.indexer], ['Thumbnails', systemStatus?.thumbnails], ['Auto-tagger', systemStatus?.autotagger]] as [string, SystemStatus['indexer'] | undefined][] as [label, w]}
-                                {@const state = workerState(w)}
-                                {@const pct = w?.metrics.progressPercent}
-                                {@const eta = w?.metrics.estimatedSecondsRemaining}
+                                {const state = $derived(workerState(w))}
+                                {const pct = $derived(w?.metrics.progressPercent)}
+                                {const eta = $derived(w?.metrics.estimatedSecondsRemaining)}
                                 <div class="worker-row">
                                     <span class="worker-name">{label}</span>
                                     <span class="worker-badge worker-badge--{state}">
@@ -1099,7 +1098,7 @@
                     <section class="settings-section">
                         <h3 class="section-title">Library</h3>
                         {#if systemStatus}
-                            {@const lib = systemStatus.library}
+                            {const lib = $derived(systemStatus.library)}
                             <div class="stat-list">
                                 <div class="stat-row">
                                     <span class="stat-label">Total files</span>

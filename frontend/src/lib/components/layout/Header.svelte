@@ -52,16 +52,14 @@
         <!-- Desktop nav links (hidden on mobile — BottomNav handles those) -->
         <nav class="desktop-nav" aria-label="Main navigation">
             <button
-                class="nav-link"
-                class:active={page.url.pathname === '/'}
+                class={['nav-link', page.url.pathname === '/' && 'active']}
                 onclick={handleLogo}
                 aria-label="Library"
             >
                 Library
             </button>
             <button
-                class="nav-link"
-                class:active={page.url.pathname.startsWith('/collections')}
+                class={['nav-link', page.url.pathname.startsWith('/collections') && 'active']}
                 onclick={() => goto('/collections')}
                 aria-label="Collections"
             >

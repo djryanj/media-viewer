@@ -262,7 +262,10 @@
                 ></div>
 
                 <!-- Thumb -->
-                <div class="thumb" class:dragging={isDragging} style:top="{thumbFrac * 100}%"></div>
+                <div
+                    class={['thumb', isDragging && 'dragging']}
+                    style:top="{thumbFrac * 100}%"
+                ></div>
 
                 <!-- Hover line -->
                 {#if hoverFraction !== null}

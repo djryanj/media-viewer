@@ -79,13 +79,15 @@ export default defineConfig(async ({ mode }) => ({
 
     build: {
         // Improve chunk splitting for better caching on mobile
-        rollupOptions: {
+        rolldownOptions: {
             output: {
-                manualChunks: (id: string) => {
-                    if (id.includes('node_modules/svelte')) return 'vendor';
+                codeSplitting: {
+                    groups: [{ name: 'vendor', test: /node_modules[\\/]svelte/ }]
                 }
             }
         },
+        // hls.js (~580 kB) is a lazily imported chunk; it is the only one expected above 500 kB.
+        chunkSizeWarningLimit: 600,
         // Target modern browsers for smaller bundles
         target: 'es2020'
     }

@@ -184,8 +184,7 @@
                     </button>
                 {/if}
                 <button
-                    class="tb-btn"
-                    class:active={collectionsPanelOpen}
+                    class={['tb-btn', collectionsPanelOpen && 'active']}
                     onclick={() => (collectionsPanelOpen = !collectionsPanelOpen)}
                     aria-label="Add to collection"
                     aria-pressed={collectionsPanelOpen}
@@ -205,8 +204,7 @@
                     Collections
                 </button>
                 <button
-                    class="tb-btn"
-                    class:active={tagPanelOpen}
+                    class={['tb-btn', tagPanelOpen && 'active']}
                     onclick={() => {
                         if (tagPanelOpen) tagPanelOpen = false;
                         else openTagModal();
@@ -251,8 +249,7 @@
                 {/if}
                 {#if nonFolderCount >= 2}
                     <button
-                        class="tb-btn"
-                        class:active={mergeTagsOpen}
+                        class={['tb-btn', mergeTagsOpen && 'active']}
                         onclick={() => (mergeTagsOpen = !mergeTagsOpen)}
                         aria-label="Merge tags across selected items"
                         title="Merge tags across {nonFolderCount} items"
@@ -310,8 +307,7 @@
             <div class="type-filters" role="group" aria-label="Filter by type">
                 {#each typeFilters as f}
                     <button
-                        class="filter-chip"
-                        class:active={galleryStore.typeFilter === f.value}
+                        class={['filter-chip', galleryStore.typeFilter === f.value && 'active']}
                         onclick={() => galleryStore.setTypeFilter(f.value)}
                         aria-pressed={galleryStore.typeFilter === f.value}
                     >
@@ -374,9 +370,12 @@
                                         opt.order === galleryStore.order}
                                 >
                                     <button
-                                        class="sort-option"
-                                        class:active={opt.field === galleryStore.sort &&
-                                            opt.order === galleryStore.order}
+                                        class={[
+                                            'sort-option',
+                                            opt.field === galleryStore.sort &&
+                                                opt.order === galleryStore.order &&
+                                                'active'
+                                        ]}
                                         onclick={() => {
                                             galleryStore.setSort(opt.field, opt.order);
                                             sortOpen = false;

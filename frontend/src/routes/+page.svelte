@@ -187,11 +187,10 @@
     >
 </svelte:head>
 
-<div class="gallery-page" class:has-scrubber={galleryStore.totalItems > 100}>
+<div class={['gallery-page', galleryStore.totalItems > 100 && 'has-scrubber']}>
     {#if pullProgress > 0.05}
         <div
-            class="pull-indicator"
-            class:pull-ready={pullExceeded}
+            class={['pull-indicator', pullExceeded && 'pull-ready']}
             aria-hidden="true"
             style="opacity: {Math.min(pullProgress, 1)}"
         >
