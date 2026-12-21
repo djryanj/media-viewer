@@ -719,9 +719,11 @@
     ></div>
 
     <div
-        class="lightbox"
-        class:controls-hidden={!chromeVisible}
-        class:clock-always-visible={clockEnabled && clockAlwaysVisible}
+        class={[
+            'lightbox',
+            !chromeVisible && 'controls-hidden',
+            clockEnabled && clockAlwaysVisible && 'clock-always-visible'
+        ]}
         role="dialog"
         aria-modal="true"
         aria-label={item.name}
@@ -752,8 +754,7 @@
                 <!-- Slideshow toggle (A) — available for images and videos -->
                 {#if lightboxStore.items.length > 1}
                     <button
-                        class="lb-btn"
-                        class:active={slideshowActive}
+                        class={['lb-btn', slideshowActive && 'active']}
                         onclick={() => (slideshowActive = !slideshowActive)}
                         aria-label={slideshowActive
                             ? 'Slideshow on (press A to stop)'
@@ -777,8 +778,7 @@
                 <!-- Loop toggle (L) — video only -->
                 {#if isVideo}
                     <button
-                        class="lb-btn"
-                        class:active={loopEnabled}
+                        class={['lb-btn', loopEnabled && 'active']}
                         onclick={() => (loopEnabled = !loopEnabled)}
                         aria-label={loopEnabled
                             ? 'Loop on (press L to toggle)'
@@ -802,8 +802,7 @@
                 {/if}
 
                 <button
-                    class="lb-btn"
-                    class:active={collectionsOpen}
+                    class={['lb-btn', collectionsOpen && 'active']}
                     onclick={() => (collectionsOpen = !collectionsOpen)}
                     aria-label="Collections"
                     aria-pressed={collectionsOpen}
@@ -824,8 +823,7 @@
                 </button>
 
                 <button
-                    class="lb-btn"
-                    class:active={item.isFavorite}
+                    class={['lb-btn', item.isFavorite && 'active']}
                     onclick={toggleFavorite}
                     disabled={favoriteLoading}
                     aria-label={item.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -847,8 +845,7 @@
 
                 <!-- Tags toggle (T) -->
                 <button
-                    class="lb-btn"
-                    class:active={tagsOpen}
+                    class={['lb-btn', tagsOpen && 'active']}
                     onclick={() => {
                         tagsOpen = !tagsOpen;
                         // Focus-to-type suits a keyboard; on touch it would raise the
@@ -918,8 +915,7 @@
                     <img
                         src="/api/files/{encodedPath(item.path)}"
                         alt={item.name}
-                        class="lb-image"
-                        class:zoomed={zoom > 1}
+                        class={['lb-image', zoom > 1 && 'zoomed']}
                         style="transform: scale({zoom}) translate({panX / zoom}px, {panY / zoom}px)"
                         onclick={(e) => e.stopPropagation()}
                         draggable="false"

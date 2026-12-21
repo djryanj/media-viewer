@@ -571,8 +571,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
-    class="vp"
-    class:controls-hidden={!shown}
+    class={['vp', !shown && 'controls-hidden']}
     bind:this={containerEl}
     onmousemove={showControls}
     onmouseleave={() => {
@@ -624,13 +623,16 @@
 
     <!-- Clock overlay -->
     {#if showClock && clockEnabled && clockTime}
-        <span class="vp-clock" class:always-visible={clockAlwaysVisible} aria-label="Current time">
+        <span
+            class={['vp-clock', clockAlwaysVisible && 'always-visible']}
+            aria-label="Current time"
+        >
             {clockTime}
         </span>
     {/if}
 
     <!-- Controls overlay -->
-    <div class="vp-controls" class:visible={shown}>
+    <div class={['vp-controls', shown && 'visible']}>
         <!-- Center play/pause -->
         <button
             class="vp-center-btn"

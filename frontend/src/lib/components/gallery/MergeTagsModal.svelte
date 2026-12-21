@@ -166,9 +166,11 @@
                         {const isNew = $derived(count === 0)}
                         {const isPartial = $derived(count > 0 && count < paths.length)}
                         <button
-                            class="mt-chip"
-                            class:mt-chip--on={isSelected}
-                            class:mt-chip--new={isNew}
+                            class={[
+                                'mt-chip',
+                                isSelected && 'mt-chip--on',
+                                isNew && 'mt-chip--new'
+                            ]}
                             onclick={() => toggleTag(tag)}
                             title={isNew
                                 ? 'New tag (will be added)'

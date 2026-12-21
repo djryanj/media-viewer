@@ -344,8 +344,7 @@
                 {#each suggestions as s, i}
                     <li id="psug-{i}" role="option" aria-selected={suggestionActiveIndex === i}>
                         <button
-                            class="page-sug-item"
-                            class:active={suggestionActiveIndex === i}
+                            class={['page-sug-item', suggestionActiveIndex === i && 'active']}
                             onmousedown={(e) => {
                                 e.preventDefault();
                                 handleSuggestion(s);
@@ -424,7 +423,7 @@
         {#each uniqueTags as tag}
             {const isIncluded = $derived(tagFilters.included.has(tag))}
             {const isExcluded = $derived(tagFilters.excluded.has(tag))}
-            <div class="tag-pill" class:included={isIncluded} class:excluded={isExcluded}>
+            <div class={['tag-pill', isIncluded && 'included', isExcluded && 'excluded']}>
                 <button
                     class="tag-pill-name"
                     type="button"

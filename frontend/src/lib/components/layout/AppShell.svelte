@@ -11,7 +11,7 @@
     const isLogin = $derived(page.url.pathname === '/login');
 </script>
 
-<div class="app-shell" class:login={isLogin}>
+<div class={['app-shell', isLogin && 'login']}>
     {#if !isLogin}
         <Header />
     {/if}

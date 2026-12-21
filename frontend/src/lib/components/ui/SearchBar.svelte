@@ -186,8 +186,7 @@
             {#each suggestions as s, i}
                 <li id="sug-{i}" role="option" aria-selected={activeIndex === i}>
                     <button
-                        class="suggestion-item"
-                        class:active={activeIndex === i}
+                        class={['suggestion-item', activeIndex === i && 'active']}
                         onclick={() => handleSuggestion(s)}
                     >
                         <!-- Thumbnail / type icon -->

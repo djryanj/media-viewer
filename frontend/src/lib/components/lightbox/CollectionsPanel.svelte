@@ -211,9 +211,7 @@
                     {const isToggling = $derived(toggling.has(col.id))}
                     <li class="cp-row">
                         <button
-                            class="cp-item"
-                            class:member={isFull}
-                            class:partial={isPartial}
+                            class={['cp-item', isFull && 'member', isPartial && 'partial']}
                             onclick={() => toggle(col)}
                             disabled={isToggling}
                             aria-pressed={isFull}

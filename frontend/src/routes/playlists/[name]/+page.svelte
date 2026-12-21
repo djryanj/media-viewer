@@ -229,9 +229,7 @@
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <aside
-            class="sidebar"
-            class:open={sidebarOpen}
-            class:fullscreen={isFullscreen}
+            class={['sidebar', sidebarOpen && 'open', isFullscreen && 'fullscreen']}
             aria-label="Playlist items"
         >
             <div class="sidebar-header">
@@ -255,9 +253,7 @@
             <ul class="item-list" role="listbox" aria-label="Playlist items">
                 {#each playlist?.items ?? [] as item, i (i)}
                     <li
-                        class="item"
-                        class:active={i === currentIndex}
-                        class:missing={!item.exists}
+                        class={['item', i === currentIndex && 'active', !item.exists && 'missing']}
                         role="option"
                         aria-selected={i === currentIndex}
                         tabindex="0"
@@ -293,8 +289,7 @@
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div
-                class="sidebar-backdrop"
-                class:fullscreen={isFullscreen}
+                class={['sidebar-backdrop', isFullscreen && 'fullscreen']}
                 onclick={() => (sidebarOpen = false)}
             ></div>
         {/if}

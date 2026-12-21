@@ -452,8 +452,7 @@
             <div class="tabs" role="tablist">
                 {#each [['security', 'Security'], ['passkeys', 'Passkeys'], ['library', 'Library'], ['tags', 'Tags'], ['system', 'System'], ['about', 'About']] as [Tab, string][] as [id, label]}
                     <button
-                        class="tab"
-                        class:active={activeTab === id}
+                        class={['tab', activeTab === id && 'active']}
                         role="tab"
                         aria-selected={activeTab === id}
                         onclick={() => (activeTab = id)}

@@ -29,8 +29,7 @@
 <nav class="bottom-nav" aria-label="Main navigation">
     {#each tabs as tab}
         <button
-            class="nav-item"
-            class:active={isActive(tab.href)}
+            class={['nav-item', isActive(tab.href) && 'active']}
             onclick={() => goto(tab.href)}
             aria-label={tab.label}
             aria-current={isActive(tab.href) ? 'page' : undefined}

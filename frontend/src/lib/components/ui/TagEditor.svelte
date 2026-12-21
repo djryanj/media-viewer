@@ -357,9 +357,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
-    class="tag-editor"
-    class:compact
-    class:focused
+    class={['tag-editor', compact && 'compact', focused && 'focused']}
     bind:this={editorEl}
     onclick={() => inputEl?.focus()}
     onkeydown={handleEditorKeydown}
@@ -370,8 +368,7 @@
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <span
-            class="chip"
-            class:clickable={!!ontagclick}
+            class={['chip', !!ontagclick && 'clickable']}
             onclick={(e) => {
                 if (ontagclick) {
                     e.stopPropagation();
@@ -479,8 +476,7 @@
                     <li
                         role="option"
                         aria-selected={i === highlightedIdx}
-                        class="suggestion"
-                        class:active={i === highlightedIdx}
+                        class={['suggestion', i === highlightedIdx && 'active']}
                         onmousedown={(e) => {
                             e.preventDefault();
                             addTag(s.name);

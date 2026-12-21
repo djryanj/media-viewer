@@ -170,9 +170,7 @@
         {/if}
     </div>
     <div
-        class="strip-scroll-wrap"
-        class:fade-left={canScrollLeft}
-        class:fade-right={canScrollRight}
+        class={['strip-scroll-wrap', canScrollLeft && 'fade-left', canScrollRight && 'fade-right']}
     >
         <div
             class="strip-scroll"
@@ -191,8 +189,7 @@
                 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
                 <!-- svelte-ignore a11y_click_events_have_key_events -->
                 <div
-                    class="strip-item"
-                    class:removal-pending={removalPending === item.path}
+                    class={['strip-item', removalPending === item.path && 'removal-pending']}
                     role="img"
                     aria-label={item.name}
                     onpointerdown={(e) => startItemPress(e, item.path)}
