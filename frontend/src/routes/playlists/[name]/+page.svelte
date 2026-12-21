@@ -216,6 +216,8 @@
             {:else}
                 <!-- Non-video (audio) fallback -->
                 <!-- svelte-ignore a11y_media_has_caption -->
+                <!-- Autoplay is intentional: the user started the playlist, and advancing should keep playing -->
+                <!-- svelte-ignore a11y_autoplay -->
                 <audio
                     src="/api/stream/{encPath(currentItem.path)}"
                     controls

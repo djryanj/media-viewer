@@ -6,6 +6,7 @@
     import { goto } from '$app/navigation';
     import type { MediaFile } from '#lib/api/types.js';
     import { sortable } from '#lib/utils/sortable.js';
+    import { fromAction } from 'svelte/attachments';
 
     let { items }: { items: MediaFile[] } = $props();
 
@@ -175,7 +176,7 @@
         <div
             class="strip-scroll"
             bind:this={scrollEl}
-            use:sortable={{
+            {@attach fromAction(sortable, () => ({
                 itemSelector: '.strip-item',
                 enabled: removalPending === null,
                 onstart: () => {
@@ -183,7 +184,7 @@
                     removalPending = null;
                 },
                 onreorder: handleReorder
-            }}
+            }))}
         >
             {#each orderedItems as item (item.path)}
                 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->

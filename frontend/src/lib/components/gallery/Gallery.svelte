@@ -9,6 +9,7 @@
     import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
     import GalleryContextMenu from './GalleryContextMenu.svelte';
     import { sortable } from '#lib/utils/sortable.js';
+    import { fromAction } from 'svelte/attachments';
 
     let {
         items,
@@ -231,14 +232,14 @@
     id="gallery"
     role="list"
     bind:this={galleryEl}
-    use:sortable={{
+    {@attach fromAction(sortable, () => ({
         itemSelector: '.gallery-item',
         enabled: reorderable && !galleryStore.selectionMode,
         canStart: () => !contextItem,
         onstart: () => (reordering = true),
         onend: () => (reordering = false),
         onreorder: (from, to) => onreorder?.(from, to)
-    }}
+    }))}
     onpointerdown={handleGalleryPointerDown}
     onpointermove={handleGalleryPointerMove}
     onpointerup={handleGalleryPointerUp}

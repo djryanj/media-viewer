@@ -2,6 +2,7 @@
     import { goto } from '$app/navigation';
     import type { MediaFile } from '#lib/api/types.js';
     import { lazyLoad } from '#lib/utils/intersection.js';
+    import { fromAction } from 'svelte/attachments';
     import { galleryStore } from '#lib/stores/gallery.svelte.js';
     import TagOverflowPopover from './TagOverflowPopover.svelte';
 
@@ -195,7 +196,7 @@
         {#if hasThumb}
             <!-- Lazy-loaded thumbnail via IntersectionObserver -->
             <img
-                use:lazyLoad={{ src: item.thumbnailUrl! }}
+                {@attach fromAction(lazyLoad, () => ({ src: item.thumbnailUrl! }))}
                 alt={item.name}
                 class="thumb"
                 loading="lazy"
