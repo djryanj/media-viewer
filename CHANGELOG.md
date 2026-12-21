@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.21.2] - 12-21-2026
+
+### Changed
+
+- chore(deps): update github actions ([#746](https://github.com/djryanj/media-viewer/pull/746))
+- chore(deps): update module github.com/golangci/golangci-lint to v2.16.0 ([#747](https://github.com/djryanj/media-viewer/pull/747))
+- chore(deps): update all non-major dependencies ([#752](https://github.com/djryanj/media-viewer/pull/752))
+- fix(deps): update module golang.org/x/crypto to v0.62.0 ([#754](https://github.com/djryanj/media-viewer/pull/754))
+- chore(deps): update golangci/golangci-lint-action action to v10 ([#755](https://github.com/djryanj/media-viewer/pull/755))
+- chore(deps): update node.js to v26.15.1 ([#753](https://github.com/djryanj/media-viewer/pull/753))
+- build(deps): bump renovatebot/github-action from 48.0.1 to 48.0.2 ([#750](https://github.com/djryanj/media-viewer/pull/750))
+- build(deps): bump softprops/action-gh-release from 3.0.5 to 3.0.6 ([#751](https://github.com/djryanj/media-viewer/pull/751))
+- fix(deps): update go modules ([#744](https://github.com/djryanj/media-viewer/pull/744))
+- chore(deps): update all non-major dependencies ([#745](https://github.com/djryanj/media-viewer/pull/745))
+- build(deps): bump golang.org/x/sys from 0.50.0 to 0.51.0 ([#743](https://github.com/djryanj/media-viewer/pull/743))
+- chore(deps): update node.js to v26.15.0 ([#748](https://github.com/djryanj/media-viewer/pull/748))
+
 ## [0.21.1] - 12-08-2026
 
 ### Changed
