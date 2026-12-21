@@ -1,6 +1,6 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
-    import Hls from 'hls.js';
+    import type Hls from 'hls.js';
     import { controlsStore } from '#lib/stores/controls.svelte.js';
 
     interface Props {
@@ -127,8 +127,11 @@
 
         if (info?.needsTranscode) {
             transcoding = true;
-            if (Hls.isSupported()) {
-                await loadViaHls(p, id);
+            // hls.js is ~590 kB; load it only when a transcoded stream is needed.
+            const { default: HlsLib } = await import('hls.js');
+            if (stale() || !videoEl) return;
+            if (HlsLib.isSupported()) {
+                await loadViaHls(HlsLib, p, id);
                 return;
             }
             if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
@@ -139,7 +142,7 @@
         loadDirect(p, id);
     }
 
-    async function loadViaHls(p: string, id: number) {
+    async function loadViaHls(HlsLib: typeof Hls, p: string, id: number) {
         const stale = () => id !== loadId;
         let sessionData: { playlistUrl?: string } | null = null;
         try {
@@ -159,7 +162,7 @@
             return;
         }
 
-        const hls = new Hls({
+        const hls = new HlsLib({
             debug: false,
             lowLatencyMode: false,
             startPosition: 0,
@@ -171,7 +174,7 @@
         hls.loadSource(sessionData.playlistUrl);
         hls.attachMedia(videoEl);
 
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        hls.on(HlsLib.Events.MANIFEST_PARSED, () => {
             if (stale()) {
                 hls.destroy();
                 if (hlsInstance === hls) hlsInstance = null;
@@ -194,7 +197,7 @@
         };
         videoEl.addEventListener('ended', hlsEndedListener);
 
-        hls.on(Hls.Events.ERROR, (_ev, data) => {
+        hls.on(HlsLib.Events.ERROR, (_ev, data) => {
             if (!data.fatal) return;
             hls.destroy();
             if (hlsInstance === hls) hlsInstance = null;
