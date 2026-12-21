@@ -75,7 +75,7 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
               with:
-                  node-version: '26.14.0'
+                  node-version: '26.15.1'
                   cache: 'npm'
                   cache-dependency-path: frontend/package-lock.json
 
@@ -118,7 +118,7 @@ jobs:
             - name: Run golangci-lint
               uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
               with:
-                  version: v2.15.0
+                  version: v2.16.0
                   args: --config=.golangci.yml --timeout=5m
 
     lint-frontend:
@@ -132,7 +132,7 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
               with:
-                  node-version: '26.14.0'
+                  node-version: '26.15.1'
                   cache: 'npm'
                   cache-dependency-path: frontend/package-lock.json
 
@@ -203,7 +203,7 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
               with:
-                  node-version: '26.14.0'
+                  node-version: '26.15.1'
                   cache: 'npm'
                   cache-dependency-path: frontend/package-lock.json
 
@@ -341,7 +341,7 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
               with:
-                  node-version: '26.14.0'
+                  node-version: '26.15.1'
                   cache: 'npm'
                   cache-dependency-path: frontend/package-lock.json
 
@@ -424,7 +424,7 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
               with:
-                  node-version: '26.14.0'
+                  node-version: '26.15.1'
                   cache: 'npm'
                   cache-dependency-path: frontend/package-lock.json
 
@@ -525,7 +525,7 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
               with:
-                  node-version: '26.14.0'
+                  node-version: '26.15.1'
                   cache: 'npm'
                   cache-dependency-path: frontend/package-lock.json
 
@@ -612,7 +612,7 @@ jobs:
             - name: Set up Node.js
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
               with:
-                  node-version: '26.14.0'
+                  node-version: '26.15.1'
                   cache: 'npm'
                   cache-dependency-path: frontend/package-lock.json
 
@@ -922,7 +922,7 @@ jobs:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Create Release
-              uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
+              uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
               with:
                   body: |
                       ${{ steps.changelog.outputs.changelog }}
