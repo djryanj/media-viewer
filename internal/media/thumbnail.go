@@ -948,7 +948,7 @@ func (t *ThumbnailGenerator) createFolderThumbnailImage(images []image.Image) (i
 	case 0:
 		t.drawEmptyFolderIcon(canvas)
 	case 1:
-		t.drawSingleImage(canvas, images[0])
+		t.drawSingleImage(canvas, images[0]) //nolint:gosec // G602 false positive - case 1 guarantees len(images) == 1
 	case 2:
 		t.drawTwoImages(canvas, images)
 	case 3:
