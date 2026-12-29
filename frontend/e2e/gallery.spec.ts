@@ -20,7 +20,13 @@ test('@smoke @gallery does not show a crash or API error on load', async ({ page
     // Listen for unhandled console errors that indicate a crash
     const errors: string[] = [];
     page.on('console', (msg) => {
-        if (msg.type() === 'error') errors.push(msg.text());
+        if (msg.type() !== 'error') return;
+        const { url } = msg.location();
+        // Other specs create and delete collections on the shared server, so one
+        // listed by the memberships lookup can be gone before it is fetched. The
+        // app tolerates that, but the browser still logs the 404.
+        if (msg.text().includes('404') && /\/api\/collections\/\d+$/.test(url)) return;
+        errors.push(`${msg.text()} ${url}`);
     });
     page.on('pageerror', (err) => errors.push(err.message));
 
