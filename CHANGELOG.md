@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.22.0] - Unreleased
+## [0.22.0] - 12-29-2026
 
 ### Added
 
@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - refactor(ui): replace deprecated Svelte 5 APIs so the frontend builds without warnings: `class:` directives become `class` arrays, `{@const}` becomes `{const $derived}`, and `use:` actions become `{@attach}` attachments. No behavior change. ([#757](https://github.com/djryanj/media-viewer/issues/757))
 - test(ui): the gallery load smoke test no longer fails when another test deletes a collection while it is loading. ([#765](https://github.com/djryanj/media-viewer/issues/765))
 - test(ui): collection reorder tests use unique collection names, so parallel runs no longer collide. ([#768](https://github.com/djryanj/media-viewer/issues/768))
+- chore(deps): update all non-major dependencies ([#760](https://github.com/djryanj/media-viewer/pull/760))
+- chore(deps): update softprops/action-gh-release digest to 4b16ca3 ([#759](https://github.com/djryanj/media-viewer/pull/759))
 
 ### Fixed
 
