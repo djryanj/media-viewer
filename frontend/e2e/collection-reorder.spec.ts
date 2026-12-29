@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { test, expect, type Page } from '@playwright/test';
 import { STORAGE_STATE } from './global-setup';
 
@@ -9,7 +10,10 @@ async function createCollection(page: Page, name: string) {
     const data = (await res.json()) as { items?: { path: string }[] };
     const paths = (data.items ?? []).map((m) => m.path);
     test.skip(paths.length < 3, 'needs at least 3 media files in the library');
-    const created = await page.request.post('/api/collections', { data: { name, paths } });
+    // Names must be unique on the server, and tests can run in parallel copies.
+    const created = await page.request.post('/api/collections', {
+        data: { name: `${name} ${randomUUID()}`, paths }
+    });
     expect(created.ok()).toBeTruthy();
     const { id } = (await created.json()) as { id: number };
     return { id, paths };
