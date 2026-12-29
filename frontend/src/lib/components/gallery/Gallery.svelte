@@ -16,6 +16,7 @@
         onitemupdate,
         externalScroll = false,
         reorderable = false,
+        hideable = false,
         onreorder
     }: {
         items: MediaFile[];
@@ -24,6 +25,8 @@
         externalScroll?: boolean;
         /** Let the user drag items to reorder them (mouse: drag; touch: press, hold, drag). */
         reorderable?: boolean;
+        /** Offer Hide / Unhide in the context menu. */
+        hideable?: boolean;
         /** Called on drop with the dragged item's index and its new index. */
         onreorder?: (from: number, to: number) => void;
     } = $props();
@@ -273,6 +276,7 @@
 {#if contextItem}
     <GalleryContextMenu
         item={contextItem}
+        {hideable}
         onclose={() => (contextItem = null)}
         ontogglefavorite={handleToggleFavorite}
         onselect={handleContextSelect}

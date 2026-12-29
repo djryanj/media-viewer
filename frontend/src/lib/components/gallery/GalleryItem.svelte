@@ -173,7 +173,8 @@
         'gallery-item',
         selected && 'selected',
         isFolder && 'folder',
-        selectionMode && 'selection-mode'
+        selectionMode && 'selection-mode',
+        item.hidden && 'hidden-item'
     ]}
     role="button"
     tabindex="0"
@@ -189,7 +190,7 @@
     oncontextmenu={(e) => e.preventDefault()}
     onclick={handleClick}
     onkeydown={handleKeyDown}
-    aria-label="{item.name}{selected ? ' (selected)' : ''}"
+    aria-label="{item.name}{item.hidden ? ' (hidden)' : ''}{selected ? ' (selected)' : ''}"
 >
     <!-- Aspect-ratio wrapper — 1:1 square grid -->
     <div class="thumb-wrap">
@@ -378,6 +379,12 @@
 {/if}
 
 <style>
+    /* Dim the picture and name, not the selection controls on top of them. */
+    .hidden-item .thumb-wrap > :global(:not(.selection-overlay)),
+    .hidden-item .item-label {
+        opacity: 0.4;
+    }
+
     .gallery-item {
         cursor: pointer;
         user-select: none;

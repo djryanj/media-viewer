@@ -15,6 +15,10 @@ export interface MediaFile {
     itemCount?: number;
     isFavorite?: boolean;
     tags?: string[];
+    /** Set only while hidden items are being shown. */
+    hidden?: boolean;
+    /** Hidden by a parent folder, so it cannot be unhidden on its own. */
+    hiddenInherited?: boolean;
 }
 
 export interface Tag {

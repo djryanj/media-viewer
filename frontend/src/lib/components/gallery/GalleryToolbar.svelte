@@ -8,6 +8,8 @@
     import TagPanel from '#lib/components/ui/TagPanel.svelte';
     import CollectionsPanel from '#lib/components/lightbox/CollectionsPanel.svelte';
     import MergeTagsModal from '#lib/components/gallery/MergeTagsModal.svelte';
+    import { hiddenStore } from '#lib/stores/hidden.svelte.js';
+    import { setHidden } from '#lib/utils/setHidden.js';
 
     /** When set, the toolbar is showing this collection's contents and offers direct removal. */
     let { collectionId }: { collectionId?: number } = $props();
@@ -43,6 +45,15 @@
     const nonFolderCount = $derived(
         galleryStore.getSelectedItems().filter((i) => i.type !== 'folder').length
     );
+    const hideable = $derived(galleryStore.getSelectedItems().filter((i) => !i.hidden));
+    const unhideable = $derived(
+        galleryStore.getSelectedItems().filter((i) => i.hidden && !i.hiddenInherited)
+    );
+
+    async function bulkSetHidden(items: typeof hideable, hide: boolean) {
+        if (await setHidden(items, hide)) galleryStore.clearSelection();
+    }
+
     const selectedTagItems = $derived(
         galleryStore.getSelectedItems().map((i) => ({ path: i.path, tags: i.tags ?? [] }))
     );
@@ -296,6 +307,26 @@
                         <line x1="6" y1="6" x2="18" y2="18" />
                     </svg>
                 </button>
+                {#if collectionId === undefined}
+                    {#if hideable.length}
+                        <button
+                            class="tb-btn"
+                            onclick={() => bulkSetHidden(hideable, true)}
+                            aria-label="Hide selected"
+                        >
+                            Hide
+                        </button>
+                    {/if}
+                    {#if unhideable.length}
+                        <button
+                            class="tb-btn"
+                            onclick={() => bulkSetHidden(unhideable, false)}
+                            aria-label="Unhide selected"
+                        >
+                            Unhide
+                        </button>
+                    {/if}
+                {/if}
                 <button class="tb-btn cancel" onclick={galleryStore.clearSelection}>Cancel</button>
             </div>
         </div>
@@ -336,6 +367,24 @@
                         Default
                     </button>
                 {/if}
+                <button
+                    class={['tb-btn', hiddenStore.show && 'active']}
+                    onclick={hiddenStore.toggle}
+                    aria-label="Show hidden items"
+                    aria-pressed={hiddenStore.show}
+                    title={hiddenStore.show ? 'Stop showing hidden items' : 'Show hidden items'}
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        aria-hidden="true"
+                    >
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                </button>
                 <!-- Sort dropdown -->
                 <div class="sort-wrap">
                     <button

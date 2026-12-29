@@ -22,6 +22,7 @@ import type {
     BulkTagRequest,
     SystemStatus
 } from './types';
+import { hiddenStore } from '#lib/stores/hidden.svelte.js';
 
 export class ApiError extends Error {
     constructor(
@@ -90,6 +91,12 @@ function serializeCredential(cred: PublicKeyCredential): Record<string, unknown>
 
 function json(body: unknown): RequestInit {
     return { body: JSON.stringify(body) };
+}
+
+/** Ask a browsing endpoint to include hidden items, if they are being shown. */
+function browsing(url: string): string {
+    if (!hiddenStore.show) return url;
+    return `${url}${url.includes('?') ? '&' : '?'}showHidden=true`;
 }
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
@@ -175,25 +182,37 @@ export const media = {
             order
         });
         if (type && type !== 'all') params.set('type', type);
-        return request<DirectoryListing>(`/api/files?${params}`);
+        return request<DirectoryListing>(browsing(`/api/files?${params}`));
     },
 
     summary: (path = '', sort = 'name', order = 'asc') =>
         request<DirectorySummary>(
-            `/api/files/summary?path=${encodeURIComponent(path)}&sort=${sort}&order=${order}`
+            browsing(
+                `/api/files/summary?path=${encodeURIComponent(path)}&sort=${sort}&order=${order}`
+            )
         ),
 
     get: (path: string) => request<MediaFile>(`/api/media/file?path=${encodeURIComponent(path)}`),
 
     search: (q: string, page = 1, pageSize = 50, sort = 'name', order = 'asc') =>
         request<SearchResult>(
-            `/api/search?q=${encodeURIComponent(q)}&page=${page}&pageSize=${pageSize}&sort=${sort}&order=${order}`
+            browsing(
+                `/api/search?q=${encodeURIComponent(q)}&page=${page}&pageSize=${pageSize}&sort=${sort}&order=${order}`
+            )
         ),
 
     suggest: (q: string) =>
-        request<SearchSuggestion[]>(`/api/search/suggestions?q=${encodeURIComponent(q)}`),
+        request<SearchSuggestion[]>(browsing(`/api/search/suggestions?q=${encodeURIComponent(q)}`)),
 
     stats: () => request<IndexStats>('/api/stats')
+};
+
+// ─── Hidden items ────────────────────────────────────────────────────────────
+
+export const hidden = {
+    hide: (paths: string[]) => request<void>('/api/hidden', { method: 'POST', ...json({ paths }) }),
+    unhide: (paths: string[]) =>
+        request<void>('/api/hidden', { method: 'DELETE', ...json({ paths }) })
 };
 
 // ─── Favorites ───────────────────────────────────────────────────────────────

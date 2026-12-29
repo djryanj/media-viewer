@@ -3,14 +3,18 @@
     import type { MediaFile } from '#lib/api/types.js';
     import TagPanel from '#lib/components/ui/TagPanel.svelte';
     import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { setHidden } from '#lib/utils/setHidden.js';
 
     let {
         item,
+        hideable = false,
         onclose,
         ontogglefavorite,
         onselect
     }: {
         item: MediaFile;
+        /** Offer Hide / Unhide: only on pages where hidden items drop out. */
+        hideable?: boolean;
         onclose: () => void;
         ontogglefavorite: (item: MediaFile) => void;
         onselect: (item: MediaFile) => void;
@@ -172,6 +176,38 @@
                     </li>
                 {/if}
 
+                {#if hideable}
+                    <li>
+                        {#if item.hiddenInherited}
+                            <span class="menu-note">Hidden by its folder</span>
+                        {:else}
+                            <button
+                                class="menu-action"
+                                type="button"
+                                onclick={() => {
+                                    setHidden([item], !item.hidden);
+                                    onclose();
+                                }}
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" />
+                                    <circle cx="12" cy="12" r="3" />
+                                    {#if !item.hidden}
+                                        <line x1="3" y1="21" x2="21" y2="3" />
+                                    {/if}
+                                </svg>
+                                {item.hidden ? 'Unhide' : 'Hide'}
+                            </button>
+                        {/if}
+                    </li>
+                {/if}
+
                 {#if canTagOrSelect}
                     <li>
                         <button
@@ -204,6 +240,13 @@
 </div>
 
 <style>
+    .menu-note {
+        display: block;
+        padding: 12px 20px;
+        font-size: 0.875rem;
+        opacity: 0.6;
+    }
+
     .overlay {
         position: fixed;
         inset: 0;

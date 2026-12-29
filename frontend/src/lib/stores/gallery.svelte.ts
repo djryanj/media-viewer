@@ -4,6 +4,7 @@
  */
 
 import { media as mediaApi, collections as collectionsApi } from '#lib/api/client.js';
+import { hiddenStore } from '#lib/stores/hidden.svelte.js';
 import type { MediaFile, DirectoryListing } from '#lib/api/types.js';
 import { stableGroupedSort } from '#lib/utils/collectionSort.js';
 
@@ -151,6 +152,8 @@ function createGalleryStore() {
     // their response if it changed, so a slow stale response can never be
     // merged into a newer window (which would duplicate rows / break keys).
     let epoch = 0;
+    // The show-hidden setting the path cache was filled under.
+    let cacheShowsHidden = false;
 
     let state = $state<GalleryState>({
         path: '',
@@ -240,9 +243,13 @@ function createGalleryStore() {
 
         async navigate(path: string): Promise<boolean> {
             const isSamePath = path === state.path;
+            if (cacheShowsHidden !== hiddenStore.show) {
+                pathCache.clear();
+            }
 
             // Save current state to cache before leaving, but only when actually changing paths.
-            if (!isSamePath && state.items.length > 0) {
+            // Items listed under the other show-hidden setting are not worth keeping.
+            if (!isSamePath && state.items.length > 0 && cacheShowsHidden === hiddenStore.show) {
                 pathCache.set(state.path, {
                     items: [...state.items],
                     totalItems: state.totalItems,
@@ -262,6 +269,7 @@ function createGalleryStore() {
                 pathCache.delete(path);
             }
 
+            cacheShowsHidden = hiddenStore.show;
             state.path = path;
             state.selected = new Set();
             state.selectionMode = false;
@@ -476,6 +484,20 @@ function createGalleryStore() {
             if (state.typeFilter === filter) return;
             state.typeFilter = filter;
             // Reload from the server with the new filter so pagination is correct.
+            await this.fetchFirstPage();
+        },
+
+        /** Re-fetch the current folder, keeping the type filter. */
+        async reload() {
+            pathCache.clear();
+            cacheShowsHidden = hiddenStore.show;
+            state.selected = new Set();
+            state.selectionMode = false;
+            await this.fetchFirstPage();
+            await this.applyCollectionOrdering();
+        },
+
+        async fetchFirstPage() {
             const myEpoch = ++epoch;
             state.loadingMore = false;
             state.loadingPrev = false;
@@ -503,6 +525,22 @@ function createGalleryStore() {
                 state.error = e instanceof Error ? e.message : 'Failed to load directory';
             } finally {
                 if (myEpoch === epoch) state.loading = false;
+            }
+        },
+
+        /** Reflect a hide or unhide in the loaded items. */
+        applyHidden(paths: string[], hide: boolean) {
+            const changed = new Set(paths);
+            // Folder counts and contents elsewhere may have changed too.
+            pathCache.clear();
+            if (hide && !hiddenStore.show) {
+                const before = state.items.length;
+                state.items = state.items.filter((i) => !changed.has(i.path));
+                state.totalItems -= before - state.items.length;
+            } else {
+                state.items = state.items.map((i) =>
+                    changed.has(i.path) ? { ...i, hidden: hide } : i
+                );
             }
         },
 

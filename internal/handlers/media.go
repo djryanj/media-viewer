@@ -150,15 +150,15 @@ func (h *Handlers) ListFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Include type and tag state in ETag so any type or tag change invalidates the cache.
-	// Type must be included so that content-sniff reclassifications (e.g. image→video)
-	// are reflected immediately without requiring the file's on-disk mod time to change.
+	// Fingerprint each item in the ETag so any change to which items are listed, or
+	// to their type, tags or hidden state, invalidates the cache. Type must be
+	// included so that content-sniff reclassifications (e.g. image→video) are
+	// reflected immediately without requiring the file's on-disk mod time to change.
 	var contentFingerprint strings.Builder
 	for i := range listing.Items {
-		contentFingerprint.WriteString(string(listing.Items[i].Type) + ";")
-		if len(listing.Items[i].Tags) > 0 {
-			contentFingerprint.WriteString(listing.Items[i].Path + ":" + strings.Join(listing.Items[i].Tags, ",") + ";")
-		}
+		item := &listing.Items[i]
+		fmt.Fprintf(&contentFingerprint, "%q:%s:%q:%t:%t;",
+			item.Path, item.Type, item.Tags, item.Hidden, item.HiddenInherited)
 	}
 
 	etagData := fmt.Sprintf("%s_%s_%s_%s_%d_%d_%d_%d_%d_%s",

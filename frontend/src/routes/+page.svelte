@@ -1,10 +1,11 @@
 <script lang="ts">
     import { page } from '$app/state';
-    import { onMount, onDestroy, tick } from 'svelte';
+    import { onMount, onDestroy, tick, untrack } from 'svelte';
     import { goto } from '$app/navigation';
     import { galleryStore } from '#lib/stores/gallery.svelte.js';
     import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
     import { settingsStore } from '#lib/stores/settings.svelte.js';
+    import { hiddenStore } from '#lib/stores/hidden.svelte.js';
     import { createPullToRefresh } from '#lib/utils/pullToRefresh.js';
     import type { PathPart } from '#lib/api/types.js';
     import Gallery from '#lib/components/gallery/Gallery.svelte';
@@ -33,6 +34,16 @@
                     if (el) el.scrollTop = galleryStore.getScrollPosition(path);
                 });
             });
+        }
+    });
+
+    // Re-list when the show-hidden toggle changes.
+    let shownHidden = hiddenStore.show;
+    $effect(() => {
+        const show = hiddenStore.show;
+        if (show !== shownHidden) {
+            shownHidden = show;
+            untrack(() => galleryStore.reload());
         }
     });
 
@@ -244,7 +255,7 @@
             <p>No {galleryStore.typeFilter}s in this folder.</p>
         </div>
     {:else}
-        <Gallery items={galleryStore.filteredItems} />
+        <Gallery items={galleryStore.filteredItems} hideable />
     {/if}
 </div>
 
