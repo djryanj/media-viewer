@@ -21,9 +21,14 @@ async function openPlaylist(page: Page): Promise<boolean> {
     return true;
 }
 
-/** Waits until the player is showing playlist item `n` and it is playing. */
+/**
+ * Waits until the player is showing playlist item `n` and it is playing. The
+ * video is set to loop: CI's samples are only a few seconds long, and at high
+ * speed would otherwise end and advance the playlist mid-test.
+ */
 async function playingItem(page: Page, n: number) {
     await expect(video(page)).toHaveAttribute('src', new RegExp(`sample_video_0${n}`));
+    await video(page).evaluate((v: HTMLVideoElement) => (v.loop = true));
     await expect
         .poll(() => video(page).evaluate((v: HTMLVideoElement) => !v.paused && v.readyState >= 3))
         .toBe(true);
@@ -51,15 +56,24 @@ const state = (page: Page) =>
         preservesPitch: v.preservesPitch
     }));
 
-/** Media seconds played per wall-clock second, over `ms`. */
+/** Media seconds played per wall-clock second, over `ms`, across loop wraps. */
 async function measuredRate(page: Page, ms: number): Promise<number> {
     return video(page).evaluate(
         (v: HTMLVideoElement, duration) =>
             new Promise<number>((resolve) => {
-                const startTime = v.currentTime;
+                let last = v.currentTime;
+                let played = 0;
                 const startedAt = performance.now();
+                const sample = () => {
+                    const step = v.currentTime - last;
+                    played += step < 0 ? step + v.duration : step;
+                    last = v.currentTime;
+                };
+                const timer = setInterval(sample, 100);
                 setTimeout(() => {
-                    resolve((v.currentTime - startTime) / ((performance.now() - startedAt) / 1000));
+                    clearInterval(timer);
+                    sample();
+                    resolve(played / ((performance.now() - startedAt) / 1000));
                 }, duration);
             }),
         ms
