@@ -254,9 +254,10 @@ func buildListDirQuery(orderExpr, sortDir string, withFilter bool) string {
 			(SELECT GROUP_CONCAT(t.name, ',')
 			 FROM file_tags ft JOIN tags t ON t.id = ft.tag_id
 			 WHERE ft.file_path = f.path) AS tags,
-			(SELECT COUNT(*) FROM files WHERE parent_path = f.path) AS folder_count
+			(SELECT COUNT(*) FROM files c WHERE c.parent_path = f.path AND ` +
+		visibleClause("c.path") + `) AS folder_count
 		FROM files f
-		WHERE f.parent_path = ?`
+		WHERE f.parent_path = ? AND ` + visibleClause("f.path")
 	if withFilter {
 		q += ` AND (f.type = 'folder' OR f.type = ?)`
 	}
@@ -299,14 +300,15 @@ func (d *Database) prepareStatements(ctx context.Context) error {
 	}
 
 	d.stmts.countDirItems, err = d.reader.PrepareContext(ctx,
-		"SELECT COUNT(*) FROM files WHERE parent_path = ?",
+		"SELECT COUNT(*) FROM files WHERE parent_path = ? AND "+visibleClause("files.path"), //nolint:gosec // G202 - constant clause text; values are bound parameters
 	)
 	if err != nil {
 		return fmt.Errorf("prepare countDirItems: %w", err)
 	}
 
 	d.stmts.countDirItemsFilter, err = d.reader.PrepareContext(ctx,
-		"SELECT COUNT(*) FROM files WHERE parent_path = ? AND (type = 'folder' OR type = ?)",
+		"SELECT COUNT(*) FROM files WHERE parent_path = ? AND "+visibleClause("files.path")+ //nolint:gosec // G202 - constant clause text; values are bound parameters
+			" AND (type = 'folder' OR type = ?)",
 	)
 	if err != nil {
 		return fmt.Errorf("prepare countDirItemsFilter: %w", err)
@@ -564,6 +566,11 @@ func (d *Database) initialize(ctx context.Context) error {
 	);
 
 	CREATE INDEX IF NOT EXISTS idx_favorites_path ON favorites(path);
+
+	CREATE TABLE IF NOT EXISTS hidden_items (
+		path TEXT PRIMARY KEY,
+		created_at INTEGER NOT NULL DEFAULT (strftime('%s', 'now'))
+	);
 
 	CREATE TABLE IF NOT EXISTS tags (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,

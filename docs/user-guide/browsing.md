@@ -76,6 +76,24 @@ Use the filter dropdown to show specific media types:
 - **Videos**: Show only videos
 - **Playlists**: Show only playlists
 
+## Hiding Items
+
+Hide files and folders you don't want in the way.
+
+- **Hide one item**: long press it and choose **Hide**.
+- **Hide several**: select them and press **Hide** in the selection toolbar.
+- **Hiding a folder** hides everything inside it.
+
+Hidden items no longer appear in folders, search results, tag results, or when stepping
+through the lightbox. Favorites, collections, and playlists you added them to still show
+them. The setting is stored on the server, so it applies on every device.
+
+To get items back, press the eye button (**Show hidden items**) in the toolbar. Hidden items
+appear dimmed; long press one and choose **Unhide**, or select several and press
+**Unhide**. The toggle turns itself off when you reload.
+
+Hiding is for decluttering, not privacy: anyone logged in can show hidden items.
+
 ## Lightbox
 
 The lightbox provides a full-screen viewing experience for images and videos.

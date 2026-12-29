@@ -413,8 +413,8 @@ func (d *Database) GetFilesByTag(ctx context.Context, tagName string, page, page
 		SELECT COUNT(DISTINCT ft.file_path)
 		FROM file_tags ft
 		INNER JOIN tags t ON ft.tag_id = t.id
-		WHERE t.name = ? COLLATE NOCASE
-	`, tagName).Scan(&totalItems)
+		WHERE t.name = ? COLLATE NOCASE AND `+visibleClause("ft.file_path"),
+		tagName, showHidden(ctx)).Scan(&totalItems)
 	if err != nil {
 		done(err)
 		return nil, err
@@ -426,6 +426,7 @@ func (d *Database) GetFilesByTag(ctx context.Context, tagName string, page, page
 	}
 	offset := (page - 1) * pageSize
 
+	//nolint:gosec // G202 - constant clause text; values are bound parameters
 	rows, err := d.reader.QueryContext(ctx, `
 		SELECT f.id, f.name, f.path, f.parent_path, f.type, f.size, f.mod_time, f.mime_type,
 		       EXISTS(SELECT 1 FROM favorites WHERE path = f.path) AS is_favorite,
@@ -436,10 +437,10 @@ func (d *Database) GetFilesByTag(ctx context.Context, tagName string, page, page
 		FROM files f
 		INNER JOIN file_tags ft ON f.path = ft.file_path
 		INNER JOIN tags t ON ft.tag_id = t.id
-		WHERE t.name = ? COLLATE NOCASE
+		WHERE t.name = ? COLLATE NOCASE AND `+visibleClause("f.path")+`
 		ORDER BY f.name COLLATE NOCASE
 		LIMIT ? OFFSET ?
-	`, tagName, pageSize, offset)
+	`, tagName, showHidden(ctx), pageSize, offset)
 	if err != nil {
 		done(err)
 		return nil, err
@@ -482,6 +483,11 @@ func (d *Database) GetFilesByTag(ctx context.Context, tagName string, page, page
 		}
 
 		items = append(items, file)
+	}
+
+	if err := d.markHidden(ctx, items); err != nil {
+		done(err)
+		return nil, err
 	}
 
 	done(nil)

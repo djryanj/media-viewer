@@ -22,6 +22,8 @@ GET /api/files
 | `pageSize` | integer | `100`   | Number of items per page.                                      |
 | `offset`   | integer | `0`     | Optional offset for clients that want explicit offset control. |
 
+[Hidden items](#hidden-items) are left out unless `showHidden=true` is added.
+
 ### Response
 
 ```json
@@ -56,6 +58,27 @@ GET /api/files
     "totalPages": 1
 }
 ```
+
+## Hidden Items
+
+Hide files and folders from browsing, or bring them back.
+
+```http
+POST /api/hidden
+DELETE /api/hidden
+```
+
+```json
+{ "paths": ["photos/2024", "videos/clip.mp4"] }
+```
+
+Between 1 and 10000 paths are accepted. Hiding a folder hides everything inside it.
+
+Listings, directory summaries, path listings, media lists, search, search suggestions, tag
+results, and playlists leave hidden items out. Add `showHidden=true` to include them; each
+is then marked `"hidden": true`, plus `"hiddenInherited": true` when a parent folder is what
+hides it. Favorites and collections always include them. This declutters the library; it is
+not access control.
 
 ## Lightweight Path Listing
 

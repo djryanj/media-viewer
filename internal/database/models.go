@@ -40,6 +40,10 @@ type MediaFile struct {
 	FileHash     string    `json:"-"`
 	IsFavorite   bool      `json:"isFavorite,omitempty"`
 	Tags         []string  `json:"tags,omitempty"`
+	// Hidden and HiddenInherited are set only when hidden items are requested.
+	// Inherited means a parent folder is what hides the item.
+	Hidden          bool `json:"hidden,omitempty"`
+	HiddenInherited bool `json:"hiddenInherited,omitempty"`
 }
 
 // Tag represents a label that can be applied to media files.

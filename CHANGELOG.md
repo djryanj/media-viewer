@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- feat(ui): hide files and folders from gallery folders, search, and tag results, with a "Show hidden" toggle to bring them back. ([#730](https://github.com/djryanj/media-viewer/issues/730))
 - feat(ui): video playback speed control (0.5x to 10x) in the lightbox and playlist player. The speed carries over to the next video, and each video recalls the speed it was last watched at. Pitch is preserved, and audio is switched off at 3x and above. ([#761](https://github.com/djryanj/media-viewer/issues/761))
 
 ### Changed

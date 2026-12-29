@@ -145,11 +145,11 @@ func (d *Database) GetDirectorySummary(ctx context.Context, path string, sort So
 	q := fmt.Sprintf(`
 		SELECT f.name, f.type, f.mod_time
 		FROM files f
-		WHERE f.parent_path = ?
+		WHERE f.parent_path = ? AND %s
 		ORDER BY CASE WHEN f.type = 'folder' THEN 0 ELSE 1 END ASC, %s %s
-	`, sortExpr, orderDir)
+	`, visibleClause("f.path"), sortExpr, orderDir)
 
-	rows, err := d.reader.QueryContext(ctx, q, path)
+	rows, err := d.reader.QueryContext(ctx, q, path, showHidden(ctx))
 	if err != nil {
 		done(err)
 		return nil, fmt.Errorf("summary query failed: %w", err)
@@ -290,6 +290,11 @@ func (d *Database) ListDirectory(ctx context.Context, opts ListOptions) (*Direct
 
 	logging.Debug("ListDirectory: count=%d", totalItems)
 
+	if err := d.markHidden(ctx, items); err != nil {
+		done(err)
+		return nil, err
+	}
+
 	listing := d.buildDirectoryListing(ctx, opts, items, totalItems)
 
 	logging.Debug("ListDirectory completed")
@@ -325,9 +330,9 @@ func (d *Database) countDirectoryItems(ctx context.Context, opts ListOptions) (i
 	var err error
 
 	if opts.FilterType != "" {
-		err = d.stmts.countDirItemsFilter.QueryRowContext(ctx, opts.Path, opts.FilterType).Scan(&totalItems)
+		err = d.stmts.countDirItemsFilter.QueryRowContext(ctx, opts.Path, showHidden(ctx), opts.FilterType).Scan(&totalItems)
 	} else {
-		err = d.stmts.countDirItems.QueryRowContext(ctx, opts.Path).Scan(&totalItems)
+		err = d.stmts.countDirItems.QueryRowContext(ctx, opts.Path, showHidden(ctx)).Scan(&totalItems)
 	}
 
 	if err != nil {
@@ -385,11 +390,13 @@ func (d *Database) fetchDirectoryItems(ctx context.Context, opts ListOptions) ([
 	stmt := d.stmts.listDir[filterIdx][sortIdx][dirIdx]
 
 	// Parameter binding order matches buildListDirQuery positions:
-	//   1. outer WHERE    parent_path = ?
-	//   2. (filtered only) AND clause filterType
-	//   3. LIMIT ?
-	//   4. OFFSET ?
-	args := []interface{}{opts.Path}
+	//   1. folder_count   showHidden
+	//   2. outer WHERE    parent_path = ?
+	//   3. outer WHERE    showHidden
+	//   4. (filtered only) AND clause filterType
+	//   5. LIMIT ?
+	//   6. OFFSET ?
+	args := []interface{}{showHidden(ctx), opts.Path, showHidden(ctx)}
 	if opts.FilterType != "" {
 		args = append(args, opts.FilterType)
 	}
@@ -650,6 +657,10 @@ func (d *Database) Search(ctx context.Context, opts SearchOptions) (*SearchResul
 		result, err = d.searchWithTagFilters(ctx, opts, textQuery, includedTags, excludedTags)
 	}
 
+	if err == nil {
+		err = d.markHidden(ctx, result.Items)
+	}
+
 	done(err)
 	return result, err
 }
@@ -686,6 +697,9 @@ func (d *Database) searchByTagFilters(ctx context.Context, opts SearchOptions, i
 		conditions = append(conditions, "f.type = ?")
 		args = append(args, opts.FilterType)
 	}
+
+	conditions = append(conditions, visibleClause("f.path"))
+	args = append(args, showHidden(ctx))
 
 	whereClause := ""
 	if len(conditions) > 0 {
@@ -799,6 +813,10 @@ func (d *Database) searchWithTagFilters(ctx context.Context, opts SearchOptions,
 		`)
 		exclusionArgs = append(exclusionArgs, tag)
 	}
+
+	// Hidden items are one more exclusion, applied to every query below.
+	exclusionConditions = append(exclusionConditions, visibleClause("f.path"))
+	exclusionArgs = append(exclusionArgs, showHidden(ctx))
 
 	exclusionClause := ""
 	if len(exclusionConditions) > 0 {
@@ -1100,16 +1118,17 @@ func (d *Database) performRegularSearch(ctx context.Context, query string, limit
 func (d *Database) searchFileSuggestions(ctx context.Context, query string, limit int) []SearchSuggestion {
 	searchTerm := prepareSearchTerm(query)
 
+	//nolint:gosec // G202 - constant clause text; values are bound parameters
 	sqlQuery := `
 	SELECT f.name, f.path, f.type, bm25(files_fts) as rank
 	FROM files f
 	INNER JOIN files_fts fts ON f.id = fts.rowid
-	WHERE files_fts MATCH ?
+	WHERE files_fts MATCH ? AND ` + visibleClause("f.path") + `
 	ORDER BY rank
 	LIMIT ?
 `
 
-	rows, err := d.reader.QueryContext(ctx, sqlQuery, searchTerm, limit)
+	rows, err := d.reader.QueryContext(ctx, sqlQuery, searchTerm, showHidden(ctx), limit)
 	if err != nil {
 		return []SearchSuggestion{}
 	}
@@ -1296,13 +1315,14 @@ func (d *Database) GetAllPlaylists(ctx context.Context) ([]MediaFile, error) {
 	ctx, cancel := context.WithTimeout(ctx, defaultTimeout)
 	defer cancel()
 
+	//nolint:gosec // G202 - constant clause text; values are bound parameters
 	query := `
 		SELECT id, name, path, parent_path, type, size, mod_time, mime_type
-		FROM files WHERE type = 'playlist'
+		FROM files WHERE type = 'playlist' AND ` + visibleClause("files.path") + `
 		ORDER BY name COLLATE NOCASE
 	`
 
-	rows, err := d.reader.QueryContext(ctx, query)
+	rows, err := d.reader.QueryContext(ctx, query, showHidden(ctx))
 	if err != nil {
 		done(err)
 		return nil, err
@@ -1333,6 +1353,11 @@ func (d *Database) GetAllPlaylists(ctx context.Context) ([]MediaFile, error) {
 		}
 
 		playlists = append(playlists, file)
+	}
+
+	if err := d.markHidden(ctx, playlists); err != nil {
+		done(err)
+		return nil, err
 	}
 
 	done(nil)
@@ -1397,11 +1422,11 @@ func (d *Database) GetMediaInDirectory(ctx context.Context, parentPath string, s
 			 JOIN tags t ON ft.tag_id = t.id
 			 WHERE ft.file_path = f.path) AS tags
 		FROM files f
-		WHERE f.parent_path = ? AND f.type IN ('image', 'video')
+		WHERE f.parent_path = ? AND f.type IN ('image', 'video') AND %s
 		ORDER BY %s %s%s
-	`, sortColumn, sortDir, secondarySort) //nolint:gosec // G202 - sortColumn and sortDir validated against static allowlists
+	`, visibleClause("f.path"), sortColumn, sortDir, secondarySort) //nolint:gosec // G202 - sortColumn and sortDir validated against static allowlists
 
-	rows, err := d.reader.QueryContext(ctx, query, parentPath)
+	rows, err := d.reader.QueryContext(ctx, query, parentPath, showHidden(ctx))
 	if err != nil {
 		done(err)
 		return nil, err
@@ -1442,6 +1467,11 @@ func (d *Database) GetMediaInDirectory(ctx context.Context, parentPath string, s
 		}
 
 		files = append(files, file)
+	}
+
+	if err := d.markHidden(ctx, files); err != nil {
+		done(err)
+		return nil, err
 	}
 
 	done(nil)
@@ -1498,8 +1528,9 @@ func (d *Database) GetMediaInDirectoryPaged(ctx context.Context, parentPath stri
 
 	// Count total matching files first (needed for the pagination envelope).
 	var total int
-	countQuery := `SELECT COUNT(*) FROM files WHERE parent_path = ? AND type IN ('image', 'video')`
-	if err := d.reader.QueryRowContext(ctx, countQuery, parentPath).Scan(&total); err != nil {
+	countQuery := `SELECT COUNT(*) FROM files WHERE parent_path = ? AND type IN ('image', 'video') AND ` +
+		visibleClause("files.path")
+	if err := d.reader.QueryRowContext(ctx, countQuery, parentPath, showHidden(ctx)).Scan(&total); err != nil {
 		done(err)
 		return nil, 0, fmt.Errorf("get_media_in_directory_paged count: %w", err)
 	}
@@ -1516,10 +1547,10 @@ func (d *Database) GetMediaInDirectoryPaged(ctx context.Context, parentPath stri
 				 JOIN tags t ON ft.tag_id = t.id
 				 WHERE ft.file_path = f.path) AS tags
 			FROM files f
-			WHERE f.parent_path = ? AND f.type IN ('image', 'video')
+			WHERE f.parent_path = ? AND f.type IN ('image', 'video') AND %s
 			ORDER BY %s %s%s
 			LIMIT ? OFFSET ?
-		`, sortColumn, sortDir, secondarySort) //nolint:gosec // sortColumn/sortDir validated above
+		`, visibleClause("f.path"), sortColumn, sortDir, secondarySort) //nolint:gosec // sortColumn/sortDir validated above
 	} else {
 		dataQuery = fmt.Sprintf(`
 			SELECT
@@ -1530,17 +1561,17 @@ func (d *Database) GetMediaInDirectoryPaged(ctx context.Context, parentPath stri
 				 JOIN tags t ON ft.tag_id = t.id
 				 WHERE ft.file_path = f.path) AS tags
 			FROM files f
-			WHERE f.parent_path = ? AND f.type IN ('image', 'video')
+			WHERE f.parent_path = ? AND f.type IN ('image', 'video') AND %s
 			ORDER BY %s %s%s
-		`, sortColumn, sortDir, secondarySort) //nolint:gosec // sortColumn/sortDir validated above
+		`, visibleClause("f.path"), sortColumn, sortDir, secondarySort) //nolint:gosec // sortColumn/sortDir validated above
 	}
 
 	var rows *sql.Rows
 	var err error
 	if limit > 0 {
-		rows, err = d.reader.QueryContext(ctx, dataQuery, parentPath, limit, offset)
+		rows, err = d.reader.QueryContext(ctx, dataQuery, parentPath, showHidden(ctx), limit, offset)
 	} else {
-		rows, err = d.reader.QueryContext(ctx, dataQuery, parentPath)
+		rows, err = d.reader.QueryContext(ctx, dataQuery, parentPath, showHidden(ctx))
 	}
 	if err != nil {
 		done(err)
@@ -1591,6 +1622,11 @@ func (d *Database) GetMediaInDirectoryPaged(ctx context.Context, parentPath stri
 		files = append(files, file)
 	}
 
+	if err := d.markHidden(ctx, files); err != nil {
+		done(err)
+		return nil, 0, err
+	}
+
 	done(nil)
 	return files, total, nil
 }
@@ -1604,15 +1640,17 @@ func (d *Database) GetMediaFilesInFolder(ctx context.Context, folderPath string,
 		limit = 10
 	}
 
+	//nolint:gosec // G202 - constant clause text; values are bound parameters
 	query := `
 		SELECT id, name, path, parent_path, type, size, mod_time, mime_type
 		FROM files
-		WHERE parent_path = ? AND type IN (?, ?)
+		WHERE parent_path = ? AND type IN (?, ?) AND ` + thumbnailSourceClause() + `
 		ORDER BY name COLLATE NOCASE
 		LIMIT ?
 	`
 
-	rows, err := d.reader.QueryContext(ctx, query, folderPath, FileTypeImage, FileTypeVideo, limit)
+	rows, err := d.reader.QueryContext(ctx, query, folderPath, FileTypeImage, FileTypeVideo,
+		folderPath, folderPath, folderPath, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -1675,14 +1713,16 @@ func (d *Database) GetSubfolders(ctx context.Context, parentPath string) ([]Medi
 	ctx, cancel := context.WithTimeout(ctx, defaultTimeout)
 	defer cancel()
 
+	//nolint:gosec // G202 - constant clause text; values are bound parameters
 	query := `
 		SELECT id, name, path, parent_path, type, size, mod_time, mime_type
 		FROM files
-		WHERE parent_path = ? AND type = ?
+		WHERE parent_path = ? AND type = ? AND ` + thumbnailSourceClause() + `
 		ORDER BY name COLLATE NOCASE
 	`
 
-	rows, err := d.reader.QueryContext(ctx, query, parentPath, FileTypeFolder)
+	rows, err := d.reader.QueryContext(ctx, query, parentPath, FileTypeFolder,
+		parentPath, parentPath, parentPath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query subfolders: %w", err)
 	}

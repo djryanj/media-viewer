@@ -331,6 +331,9 @@ func setupRouter(h *handlers.Handlers) *mux.Router {
 
 	// Protected API routes
 	api := r.PathPrefix("/api").Subrouter()
+	api.Use(handlers.ShowHiddenMiddleware)
+	api.HandleFunc("/hidden", h.HideItems).Methods("POST")
+	api.HandleFunc("/hidden", h.UnhideItems).Methods("DELETE")
 	api.HandleFunc("/files", h.ListFiles).Methods("GET")
 	api.HandleFunc("/files/paths", h.ListFilePaths).Methods("GET")
 	api.HandleFunc("/files/summary", h.GetDirectorySummary).Methods("GET")

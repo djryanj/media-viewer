@@ -5,6 +5,7 @@
     import { media } from '#lib/api/client.js';
     import { lightboxStore } from '#lib/stores/lightbox.svelte.js';
     import { galleryStore } from '#lib/stores/gallery.svelte.js';
+    import { hiddenStore } from '#lib/stores/hidden.svelte.js';
     import type { MediaFile, SearchSuggestion } from '#lib/api/types.js';
     import Gallery from '#lib/components/gallery/Gallery.svelte';
     import GalleryToolbar from '#lib/components/gallery/GalleryToolbar.svelte';
@@ -50,6 +51,7 @@
         const q = currentQuery;
         const sort = galleryStore.sort;
         const order = galleryStore.order;
+        hiddenStore.show; // search again when the show-hidden toggle changes
         if (q) {
             runSearch(q, sort, order);
         } else {
@@ -80,6 +82,24 @@
             loading = false;
         }
     }
+
+    // Reflect hiding and unhiding in the results.
+    onDestroy(
+        hiddenStore.onChange((paths, hide) => {
+            const changed = new Set(paths);
+            if (hide && !hiddenStore.show) {
+                const before = items.length;
+                // A hidden folder takes its contents with it.
+                items = items.filter(
+                    (i) => !paths.some((p) => i.path === p || i.path.startsWith(`${p}/`))
+                );
+                totalItems -= before - items.length;
+                galleryStore.setTotalItems(totalItems);
+            } else {
+                items = items.map((i) => (changed.has(i.path) ? { ...i, hidden: hide } : i));
+            }
+        })
+    );
 
     // Keep galleryStore in sync so selectAll(), getSelectedItems(), GalleryToolbar
     // bulk actions, and shift-click range selection all work on search results.
@@ -479,6 +499,7 @@
     <div class="state-msg">No results found for "{currentQuery}".</div>
 {:else}
     <Gallery
+        hideable
         {items}
         externalScroll
         onitemupdate={(path, patch) => {
