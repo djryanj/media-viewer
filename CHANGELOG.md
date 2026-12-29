@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - refactor(ui): replace deprecated Svelte 5 APIs so the frontend builds without warnings: `class:` directives become `class` arrays, `{@const}` becomes `{const $derived}`, and `use:` actions become `{@attach}` attachments. No behavior change. ([#757](https://github.com/djryanj/media-viewer/issues/757))
+- test(ui): the gallery load smoke test no longer fails when another test deletes a collection while it is loading. ([#765](https://github.com/djryanj/media-viewer/issues/765))
+- test(ui): collection reorder tests use unique collection names, so parallel runs no longer collide. ([#768](https://github.com/djryanj/media-viewer/issues/768))
 
 ### Fixed
 
