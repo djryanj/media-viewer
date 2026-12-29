@@ -124,4 +124,30 @@ describe('galleryStore — collection ordering', () => {
             expect(galleryStore.items.map((i) => i.name)).toEqual(['a', 'c', 'b', 'e', 'd']);
         });
     });
+
+    it('skips only the collection that fails to load', async () => {
+        // [a, b, c, d, e]; col 10 is gone; col 20: [e, d]; col 30: [b, a]
+        const items = ['a', 'b', 'c', 'd', 'e'].map(img);
+        listMock.mockResolvedValue(makeListing(items));
+        membershipsMock.mockResolvedValue({
+            '/a': [30],
+            '/b': [30],
+            '/c': [10],
+            '/d': [20],
+            '/e': [20]
+        });
+        getMock.mockImplementation((id: number) =>
+            id === 10
+                ? Promise.reject(new Error('404'))
+                : Promise.resolve({
+                      id,
+                      items: id === 20 ? [img('e'), img('d')] : [img('b'), img('a')]
+                  })
+        );
+
+        await galleryStore.navigate('/partial');
+        await vi.waitFor(() => {
+            expect(galleryStore.items.map((i) => i.name)).toEqual(['b', 'a', 'c', 'e', 'd']);
+        });
+    });
 });

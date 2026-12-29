@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - fix(ui): remove the ignored Vite `manualChunks` option (replaced with rolldown `codeSplitting`) and lazy-load `hls.js` only when a transcoded video is played, so the ~580 kB library is no longer part of the initial page load. ([#757](https://github.com/djryanj/media-viewer/issues/757))
 - fix(ui): toggling loop (`L`) in the lightbox no longer restarts the current video. ([#763](https://github.com/djryanj/media-viewer/issues/763))
+- fix(ui): one collection failing to load no longer drops the gallery ordering of all the other collections. ([#767](https://github.com/djryanj/media-viewer/issues/767))
 
 ## [0.21.2] - 12-21-2026
 
