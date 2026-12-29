@@ -151,6 +151,7 @@ Standard video controls are available:
 - Play/pause
 - Seek bar
 - Volume control
+- [Playback speed](browsing.md#playback-speed), remembered for each video
 - Fullscreen toggle
 
 ### Keyboard Shortcuts
