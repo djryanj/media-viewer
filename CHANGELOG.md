@@ -5,7 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.21.3] - Unreleased
+## [0.22.0] - Unreleased
+
+### Added
+
+- feat(ui): video playback speed control (0.5x to 10x) in the lightbox and playlist player. The speed carries over to the next video, and each video recalls the speed it was last watched at. Pitch is preserved, and audio is switched off at 3x and above. ([#761](https://github.com/djryanj/media-viewer/issues/761))
 
 ### Changed
 

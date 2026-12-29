@@ -1,7 +1,13 @@
 <script lang="ts">
-    import { onDestroy } from 'svelte';
+    import { onDestroy, tick, untrack } from 'svelte';
     import type Hls from 'hls.js';
     import { controlsStore } from '#lib/stores/controls.svelte.js';
+    import {
+        PLAYBACK_SPEEDS,
+        isAudioOffSpeed,
+        rememberSpeed,
+        speedFor
+    } from '#lib/stores/playbackSpeed.js';
 
     interface Props {
         path: string;
@@ -77,6 +83,79 @@
         }
     }
 
+    // ── Playback speed (persisted per video) ──────────────────────────────────
+    let speed = $state(1);
+    let speedMenuOpen = $state(false);
+    let speedButtonEl = $state<HTMLButtonElement | undefined>(undefined);
+    let speedMenuEl = $state<HTMLDivElement | undefined>(undefined);
+    /** The video `speed` belongs to; `path` changes before the source does. */
+    let speedPath = '';
+    const audioOff = $derived(isAudioOffSpeed(speed));
+
+    function applySpeedToVideo() {
+        if (!videoEl) return;
+        // load() resets playbackRate to defaultPlaybackRate, so set both.
+        videoEl.defaultPlaybackRate = speed;
+        videoEl.playbackRate = speed;
+        videoEl.preservesPitch = true;
+        applyVolumeToVideo();
+    }
+
+    async function openSpeedMenu() {
+        speedMenuOpen = true;
+        cancelHide();
+        await tick();
+        speedMenuEl?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    }
+
+    function closeSpeedMenu() {
+        speedMenuOpen = false;
+        scheduleHide();
+    }
+
+    function chooseSpeed(value: number) {
+        speed = value;
+        applySpeedToVideo();
+        rememberSpeed(speedPath, value);
+        closeSpeedMenu();
+        speedButtonEl?.focus();
+    }
+
+    /**
+     * Keys used by the menu must not reach the player, lightbox or playlist
+     * handlers, which would otherwise close, navigate or toggle playback.
+     */
+    function handleSpeedMenuKey(e: KeyboardEvent) {
+        if (e.key === 'Tab') {
+            closeSpeedMenu();
+            return;
+        }
+        if (
+            !['Escape', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' ', 'Enter'].includes(
+                e.key
+            )
+        )
+            return;
+        e.stopPropagation();
+        // Leave the default action of Space and Enter: it clicks the item.
+        if (e.key === ' ' || e.key === 'Enter') return;
+        e.preventDefault();
+        if (e.key === 'Escape') {
+            closeSpeedMenu();
+            speedButtonEl?.focus();
+        } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            const items = [...speedMenuEl!.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+            const step = e.key === 'ArrowDown' ? 1 : -1;
+            const next = items.indexOf(document.activeElement as HTMLElement) + step;
+            items[(next + items.length) % items.length]?.focus();
+        }
+    }
+
+    // Dismissing the controls takes the menu with them.
+    $effect(() => {
+        if (controlsStore.dismissed) speedMenuOpen = false;
+    });
+
     // ── HLS / source management ───────────────────────────────────────────────
     let hlsInstance: Hls | null = null;
     let hlsEndedListener: ((e: Event) => void) | null = null;
@@ -114,6 +193,12 @@
         if (!videoEl) return;
 
         videoEl.loop = loop;
+        speedPath = p;
+        speed = speedFor(p);
+        speedMenuOpen = false;
+        // Untracked: this runs inside the source-loading effect, which must not
+        // reload the video when the speed or volume changes.
+        untrack(applySpeedToVideo);
 
         let info: { needsTranscode?: boolean } | null = null;
         try {
@@ -180,7 +265,7 @@
                 if (hlsInstance === hls) hlsInstance = null;
                 return;
             }
-            applyVolumeToVideo();
+            applySpeedToVideo();
             if (autoplay) {
                 if (videoEl) videoEl.currentTime = 0;
                 videoEl?.play().catch(() => {});
@@ -229,7 +314,7 @@
         videoEl.src = sessionData.playlistUrl;
         videoEl.load();
         videoEl.currentTime = 0;
-        applyVolumeToVideo();
+        applySpeedToVideo();
         if (autoplay) videoEl.play().catch(() => {});
     }
 
@@ -238,7 +323,7 @@
         videoEl.src = `/api/stream/${encPath(p)}`;
         videoEl.load();
         videoEl.currentTime = 0;
-        applyVolumeToVideo();
+        applySpeedToVideo();
         if (autoplay) videoEl.play().catch(() => {});
     }
 
@@ -251,7 +336,8 @@
     function applyVolumeToVideo() {
         if (!videoEl) return;
         videoEl.volume = volume;
-        videoEl.muted = muted;
+        // The element's rate, not `speed`: browser menus can change it directly.
+        videoEl.muted = muted || isAudioOffSpeed(videoEl.playbackRate);
     }
 
     // ── Controls visibility (auto-hide) ───────────────────────────────────────
@@ -271,7 +357,7 @@
 
     function scheduleHide() {
         cancelHide();
-        if (paused || isDragging || isInteractingWithBar) return;
+        if (paused || isDragging || isInteractingWithBar || speedMenuOpen) return;
         hideTimer = setTimeout(() => {
             controlsVisible = false;
             hideTimer = null;
@@ -330,6 +416,7 @@
 
     // ── Volume ────────────────────────────────────────────────────────────────
     function setVolume(v: number) {
+        if (audioOff) return;
         volume = v;
         muted = false;
         if (videoEl) {
@@ -340,6 +427,7 @@
     }
 
     function toggleMute() {
+        if (audioOff) return;
         muted = !muted;
         if (videoEl) {
             videoEl.muted = muted;
@@ -349,7 +437,7 @@
     }
 
     function volumeIcon() {
-        if (muted || volume === 0) return 'M11 5 6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6';
+        if (audioOff || muted || volume === 0) return 'M11 5 6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6';
         if (volume > 0.5)
             return 'M11 5 6 9H2v6h4l5 4V5zM19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07';
         return 'M11 5 6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 0 1 0 7.07';
@@ -430,6 +518,10 @@
             !!target?.classList.contains('vp-video') ||
             !!target?.classList.contains('vp-controls');
         if (!onSurface) return;
+        if (speedMenuOpen) {
+            closeSpeedMenu();
+            return;
+        }
         if (isTouchTap(e)) {
             if (shown) {
                 controlsStore.dismiss();
@@ -530,6 +622,8 @@
 
     // ── Video event handlers ──────────────────────────────────────────────────
     function onPlay() {
+        // Watching it is what makes this speed the video's own.
+        if (speedPath) rememberSpeed(speedPath, speed);
         loading = false;
         transcoding = false;
         paused = false;
@@ -601,6 +695,7 @@
         ontimeupdate={onTimeUpdate}
         ondurationchange={onDurationChange}
         onerror={onError}
+        onratechange={applyVolumeToVideo}
         onended={onEndedHandler}
     ></video>
 
@@ -767,7 +862,9 @@
                         e.stopPropagation();
                         toggleMute();
                     }}
-                    aria-label={muted ? 'Unmute' : 'Mute'}
+                    disabled={audioOff}
+                    aria-label={audioOff ? 'Audio off at 3x and above' : muted ? 'Unmute' : 'Mute'}
+                    title={audioOff ? 'Audio off at 3x and above' : undefined}
                 >
                     <svg
                         viewBox="0 0 24 24"
@@ -797,14 +894,65 @@
                         min="0"
                         max="1"
                         step="0.02"
-                        value={muted ? 0 : volume}
-                        style="--vol-pct: {(muted ? 0 : volume) * 100}%"
+                        value={muted || audioOff ? 0 : volume}
+                        style="--vol-pct: {(muted || audioOff ? 0 : volume) * 100}%"
+                        disabled={audioOff}
+                        title={audioOff ? 'Audio off at 3x and above' : undefined}
                         oninput={(e) => setVolume(parseFloat((e.target as HTMLInputElement).value))}
                         aria-label="Volume"
                     />
                 </div>
 
                 <span class="vp-time">{fmt(currentTime)} / {fmt(duration)}</span>
+
+                <!-- Speed — stop touch events so scrolling the menu isn't a swipe -->
+                <!-- svelte-ignore a11y_no_static_element_interactions -->
+                <div
+                    class="vp-speed"
+                    ontouchstart={(e) => e.stopPropagation()}
+                    ontouchmove={(e) => e.stopPropagation()}
+                    ontouchend={(e) => e.stopPropagation()}
+                >
+                    <button
+                        bind:this={speedButtonEl}
+                        class="vp-btn vp-speed-btn"
+                        onclick={(e) => {
+                            e.stopPropagation();
+                            if (speedMenuOpen) closeSpeedMenu();
+                            else openSpeedMenu();
+                        }}
+                        aria-label="Playback speed: {speed}x"
+                        aria-haspopup="menu"
+                        aria-expanded={speedMenuOpen}
+                    >
+                        {speed}x
+                    </button>
+                    {#if speedMenuOpen}
+                        <div
+                            bind:this={speedMenuEl}
+                            class="vp-speed-menu"
+                            role="menu"
+                            aria-label="Playback speed"
+                            tabindex="-1"
+                            onkeydown={handleSpeedMenuKey}
+                        >
+                            {#each PLAYBACK_SPEEDS as option (option)}
+                                <button
+                                    class="vp-speed-item"
+                                    role="menuitemradio"
+                                    aria-checked={option === speed}
+                                    tabindex="-1"
+                                    onclick={(e) => {
+                                        e.stopPropagation();
+                                        chooseSpeed(option);
+                                    }}
+                                >
+                                    {option}x
+                                </button>
+                            {/each}
+                        </div>
+                    {/if}
+                </div>
 
                 <button
                     class="vp-btn"
@@ -1095,6 +1243,73 @@
     .vp-btn svg {
         width: 18px;
         height: 18px;
+    }
+
+    .vp-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+        background: none;
+    }
+
+    .vp-volume:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+
+    .vp-speed {
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .vp-speed-btn {
+        width: auto;
+        min-width: 44px;
+        padding: 0 6px;
+        font: inherit;
+        font-size: 0.75rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .vp-speed-menu {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 6px);
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        min-width: 72px;
+        /* Short screens (landscape phones) scroll the list. */
+        max-height: min(320px, calc(100dvh - 140px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 4px;
+        background: rgba(0, 0, 0, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 8px;
+    }
+
+    .vp-speed-item {
+        flex-shrink: 0;
+        padding: 6px 10px;
+        background: none;
+        border: none;
+        border-radius: 4px;
+        color: rgba(255, 255, 255, 0.85);
+        font: inherit;
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        cursor: pointer;
+    }
+
+    .vp-speed-item:hover,
+    .vp-speed-item:focus-visible {
+        background: rgba(255, 255, 255, 0.14);
+    }
+
+    .vp-speed-item[aria-checked='true'] {
+        color: var(--color-primary, #c8ff00);
+        font-weight: 600;
     }
 
     .vp-vol-wrap {

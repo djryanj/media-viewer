@@ -114,6 +114,17 @@ After 3 seconds of viewing, control buttons and interface elements automatically
   <p><em>The Library tab lets you configure the clock style and default gallery sort order.</em></p>
 </div>
 
+### Playback Speed
+
+The speed button in the video controls (it shows the current speed, such as `1x`) offers 0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x, 3x, 5x, and 10x. It works the same way in the lightbox and the playlist player.
+
+- **The speed carries over.** The next video starts at the speed you were just using.
+- **Each video remembers its own speed.** Returning to a video starts it at the speed it was last watched at, even if you have changed speed since.
+- **Audio keeps its pitch** and stays in sync with the picture.
+- **Audio is off at 3x and above.** The mute button and volume slider are disabled until you choose a slower speed, then your previous volume and mute settings return.
+
+Speeds are stored in your browser, so they are not shared between devices.
+
 ### Navigation in Lightbox
 
 - **Keyboard**: Use ++left++ and ++right++ arrow keys
