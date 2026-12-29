@@ -192,13 +192,10 @@
 
         if (!videoEl) return;
 
-        videoEl.loop = loop;
         speedPath = p;
         speed = speedFor(p);
         speedMenuOpen = false;
-        // Untracked: this runs inside the source-loading effect, which must not
-        // reload the video when the speed or volume changes.
-        untrack(applySpeedToVideo);
+        applySpeedToVideo();
 
         let info: { needsTranscode?: boolean } | null = null;
         try {
@@ -605,8 +602,17 @@
     });
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
+    // Only a new path or video element loads a source. The derived ignores updates
+    // that leave the path unchanged, and untrack keeps settings read while loading
+    // (loop, speed, volume) from restarting playback.
+    const sourcePath = $derived(path);
     $effect(() => {
-        if (path && videoEl) loadSource(path);
+        const p = sourcePath;
+        if (p && videoEl) untrack(() => loadSource(p));
+    });
+
+    $effect(() => {
+        if (videoEl) videoEl.loop = loop;
     });
 
     onDestroy(() => {

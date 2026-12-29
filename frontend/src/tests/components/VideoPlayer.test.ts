@@ -110,6 +110,34 @@ describe('VideoPlayer', () => {
     });
 });
 
+// ── Loop setting ──────────────────────────────────────────────────────────────
+
+describe('VideoPlayer — toggling loop', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('updates the video without reloading it', async () => {
+        const fetchMock = mockStreamInfoFetch();
+        vi.stubGlobal('fetch', fetchMock);
+        const { container, rerender } = render(VideoPlayer, {
+            props: { path: 'test.mp4', autoplay: false, loop: false }
+        });
+        const video = container.querySelector('video')!;
+        await vi.waitFor(() => expect(video.src).toContain('/api/stream/'));
+        const load = vi.spyOn(video, 'load');
+        expect(video.loop).toBe(false);
+
+        await rerender({ path: 'test.mp4', autoplay: false, loop: true });
+        expect(video.loop).toBe(true);
+        await rerender({ path: 'test.mp4', autoplay: false, loop: false });
+        expect(video.loop).toBe(false);
+
+        expect(load).not.toHaveBeenCalled();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+});
+
 // ── Loading indicator ─────────────────────────────────────────────────────────
 //
 // happy-dom fires `durationchange` synchronously when video.src is assigned,
