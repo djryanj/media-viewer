@@ -344,9 +344,11 @@ function createGalleryStore() {
                 if (colIds.length === 0) return;
                 let reordered = [...state.items];
                 for (const colId of colIds) {
-                    const detail = await collectionsApi.get(colId);
+                    // A collection that fails to load (deleted meanwhile, say)
+                    // must not cost the others their order.
+                    const detail = await collectionsApi.get(colId).catch(() => null);
                     if (state.path !== pathAtStart) return;
-                    reordered = stableGroupedSort(reordered, detail.items);
+                    if (detail) reordered = stableGroupedSort(reordered, detail.items);
                 }
                 if (state.path !== pathAtStart) return;
                 state.items = reordered;
