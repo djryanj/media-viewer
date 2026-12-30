@@ -99,7 +99,21 @@
         videoEl.defaultPlaybackRate = speed;
         videoEl.playbackRate = speed;
         videoEl.preservesPitch = true;
+        onRateChange();
+    }
+
+    /**
+     * Seconds of video to buffer ahead. hls.js counts video time, which sped-up
+     * playback uses faster: hold 15 s of real time, to ride out a slow segment.
+     */
+    function forwardBuffer(rate: number) {
+        return Math.max(30, 15 * rate);
+    }
+
+    function onRateChange() {
+        if (!videoEl) return;
         applyVolumeToVideo();
+        if (hlsInstance) hlsInstance.config.maxBufferLength = forwardBuffer(videoEl.playbackRate);
     }
 
     async function openSpeedMenu() {
@@ -314,6 +328,9 @@
             debug: false,
             lowLatencyMode: false,
             startPosition: pending?.time ?? 0,
+            maxBufferLength: forwardBuffer(untrack(() => speed)),
+            // The default keeps everything played, which a phone has no room for.
+            backBufferLength: 30,
             manifestLoadingTimeOut: 20000,
             levelLoadingTimeOut: 20000,
             fragLoadingTimeOut: 60000
@@ -759,7 +776,7 @@
         onloadeddata={() => (pending = null)}
         ondurationchange={onDurationChange}
         onerror={onError}
-        onratechange={applyVolumeToVideo}
+        onratechange={onRateChange}
         onended={onEndedHandler}
     ></video>
 

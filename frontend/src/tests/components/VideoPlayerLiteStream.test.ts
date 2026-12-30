@@ -4,8 +4,19 @@ import VideoPlayer from '#lib/components/lightbox/VideoPlayer.svelte';
 import { controlsStore } from '#lib/stores/controls.svelte.js';
 import { needsLiteStream, rememberSpeed } from '#lib/stores/playbackSpeed.js';
 
+interface BufferConfig {
+    startPosition?: number;
+    maxBufferLength?: number;
+    backBufferLength?: number;
+}
+
 const hls = vi.hoisted(() => ({
-    instances: [] as { startPosition?: number; source?: string; destroyed: boolean }[]
+    instances: [] as {
+        startPosition?: number;
+        config: BufferConfig;
+        source?: string;
+        destroyed: boolean;
+    }[]
 }));
 
 vi.mock('hls.js', () => ({
@@ -15,8 +26,14 @@ vi.mock('hls.js', () => ({
             return true;
         }
         state: (typeof hls.instances)[number];
-        constructor(config: { startPosition?: number }) {
-            this.state = { startPosition: config.startPosition, destroyed: false };
+        config: BufferConfig;
+        constructor(config: BufferConfig) {
+            this.config = { ...config };
+            this.state = {
+                startPosition: config.startPosition,
+                config: this.config,
+                destroyed: false
+            };
             hls.instances.push(this.state);
         }
         loadSource(url: string) {
@@ -194,5 +211,50 @@ describe('VideoPlayer — lighter stream at high speed', () => {
         unmount();
 
         expect(deletes()).toEqual(['/api/hls/full1']);
+    });
+});
+
+describe('VideoPlayer — buffer at high speed', () => {
+    const LIGHT_TRANSCODE = { bitRate: 1_000_000, needsTranscode: true };
+
+    it.each([
+        [1, 30],
+        [2, 30],
+        [5, 75],
+        [10, 150]
+    ])('at %ix holds %i s of video ahead', async (speed, seconds) => {
+        stubServer(LIGHT_TRANSCODE);
+        rememberSpeed('a.mp4', speed);
+        await renderPlayer();
+
+        expect(hls.instances[0].config.maxBufferLength).toBe(seconds);
+    });
+
+    it('limits the video kept behind the playhead', async () => {
+        stubServer(LIGHT_TRANSCODE);
+        await renderPlayer();
+
+        expect(hls.instances[0].config.backBufferLength).toBe(30);
+    });
+
+    it('resizes when the speed changes on the same stream', async () => {
+        stubServer(HEAVY);
+        const { video } = await renderPlayer();
+        await choose('5x');
+        await vi.waitFor(() => expect(hls.instances).toHaveLength(1));
+        await watchTo(video, 10);
+        await choose('10x');
+
+        expect(hls.instances).toHaveLength(1);
+        expect(hls.instances[0].config.maxBufferLength).toBe(150);
+    });
+
+    it("follows a speed set from the browser's own menu", async () => {
+        stubServer(LIGHT_TRANSCODE);
+        const { video } = await renderPlayer();
+        video.playbackRate = 4;
+        await fireEvent(video, new Event('ratechange'));
+
+        expect(hls.instances[0].config.maxBufferLength).toBe(60);
     });
 });
