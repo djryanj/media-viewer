@@ -11,6 +11,9 @@ export const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 5, 10] as const;
 /** Audio is switched off at this speed and above. */
 export const AUDIO_OFF_SPEED = 3;
 
+/** Above this data rate, in bits per second, sped-up playback gets the lighter stream. */
+export const LITE_STREAM_RATE = 40_000_000;
+
 /** Cap on per-video entries; the least recently watched are dropped first. */
 export const MAX_REMEMBERED_VIDEOS = 2000;
 
@@ -22,6 +25,14 @@ let fallbackSpeed = 1;
 
 export function isAudioOffSpeed(speed: number): boolean {
     return speed >= AUDIO_OFF_SPEED;
+}
+
+/**
+ * Whether playing a video of this bit rate at `speed` needs more data than the
+ * network can be relied on to deliver. Normal speed always plays the original.
+ */
+export function needsLiteStream(bitRate: number | undefined, speed: number): boolean {
+    return speed > 1 && (bitRate ?? 0) * speed > LITE_STREAM_RATE;
 }
 
 function isSupported(speed: unknown): speed is number {

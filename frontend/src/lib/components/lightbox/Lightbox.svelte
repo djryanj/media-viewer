@@ -550,10 +550,26 @@
         }
     }
 
+    /** Drop preloads not in `keep`; a video holds buffers until its source goes. */
+    function releasePreloads(keep = new Set<string>()) {
+        for (const [path, element] of preloadCache) {
+            if (keep.has(path)) continue;
+            if (element instanceof HTMLVideoElement) {
+                element.removeAttribute('src');
+                element.load();
+            }
+            preloadCache.delete(path);
+        }
+    }
+
     $effect(() => {
-        if (!lightboxStore.open) return;
+        if (!lightboxStore.open) {
+            releasePreloads();
+            return;
+        }
         const idx = lightboxStore.index;
         const items = lightboxStore.items;
+        releasePreloads(new Set(items.slice(Math.max(0, idx - 2), idx + 3).map((i) => i.path)));
         // Preload ±2 neighbours (up to 5 items including current)
         for (let d = -2; d <= 2; d++) {
             const i = idx + d;
@@ -562,7 +578,7 @@
     });
 
     onDestroy(() => {
-        preloadCache.clear();
+        releasePreloads();
         clearIdleTimer();
         releaseWakeLock();
     });

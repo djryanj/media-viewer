@@ -804,6 +804,11 @@ jobs:
                   provenance: false
                   sbom: false
 
+            # GitHub's runners have no GPU, so this covers software encoding with
+            # the image's own ffmpeg. Run the script on real hardware for NVENC or VA-API.
+            - name: HLS transcoding smoke test
+              run: docker run --rm -i -e GPU_ACCEL=none -e EXPECT=x264 --entrypoint sh media-viewer-runtime-e2e -s < hack/smoke-hls.sh
+
             - name: Run Docker-backed runtime smoke suite
               run: make frontend-test-e2e-runtime-smoke-auto
               env:
@@ -902,6 +907,11 @@ jobs:
                   cache-to: type=gha,mode=max,scope=buildkit-Dockerfile.nvidia-${{ github.ref_name }}
                   provenance: false
                   sbom: false
+
+            # GitHub's runners have no GPU, so this covers software encoding with
+            # the image's own ffmpeg. Run the script on real hardware for NVENC or VA-API.
+            - name: HLS transcoding smoke test
+              run: docker run --rm -i -e GPU_ACCEL=none -e EXPECT=x264 --entrypoint sh media-viewer-runtime-e2e-nvidia -s < hack/smoke-hls.sh
 
             - name: Run Docker-backed NVIDIA runtime smoke suite
               run: make frontend-test-e2e-runtime-smoke-auto
