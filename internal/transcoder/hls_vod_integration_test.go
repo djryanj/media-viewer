@@ -272,16 +272,43 @@ func TestBuildHLSFFmpegArgs_VAAPILiteUsesVariableBitRate(t *testing.T) {
 	}
 }
 
+// firstVideoPTS returns the first video timestamp (90 kHz) in an MPEG-TS
+// segment. Parsed here because the static ffprobe CI installs crashes on TS.
+func firstVideoPTS(ts []byte) (int64, bool) {
+	const packetSize = 188
+	for ; len(ts) >= packetSize; ts = ts[packetSize:] {
+		// Only packets that start a PES packet and carry a payload.
+		if ts[0] != 0x47 || ts[1]&0x40 == 0 || ts[3]&0x10 == 0 {
+			continue
+		}
+		payload := ts[4:packetSize]
+		if ts[3]&0x20 != 0 { // skip the adaptation field
+			if n := int(payload[0]) + 1; n < len(payload) {
+				payload = payload[n:]
+			} else {
+				continue
+			}
+		}
+		// PES start code, a video stream ID, and the PTS flag.
+		if len(payload) < 14 || string(payload[:3]) != "\x00\x00\x01" ||
+			payload[3]&0xf0 != 0xe0 || payload[7]&0x80 == 0 {
+			continue
+		}
+		p := payload[9:14]
+		return int64(p[0]&0x0e)<<29 | int64(p[1])<<22 | int64(p[2]&0xfe)<<14 |
+			int64(p[3])<<7 | int64(p[4])>>1, true
+	}
+	return 0, false
+}
+
 // Segments from different encoder runs are played back to back, so a segment
 // must carry the same timestamps whichever run wrote it. Uses the real ffmpeg.
 func TestHLSRuns_ProduceMatchingTimestamps(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration test")
 	}
-	for _, bin := range []string{"ffmpeg", "ffprobe"} {
-		if _, err := exec.LookPath(bin); err != nil {
-			t.Skipf("%s not installed", bin)
-		}
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg not installed")
 	}
 
 	src := filepath.Join(t.TempDir(), "src.mp4")
@@ -294,7 +321,7 @@ func TestHLSRuns_ProduceMatchingTimestamps(t *testing.T) {
 	trans := New(t.TempDir(), "", true, "none")
 	info := &VideoInfo{Codec: "h264", Width: 320, Height: 240, Duration: 8}
 
-	firstPTS := func(start int) string {
+	firstPTS := func(start int) int64 {
 		dir := t.TempDir()
 		run := hlsRun{lite: true, segmented: true, start: start}
 		args, err := trans.buildHLSFFmpegArgs(src, dir, 0, info, true, true, run)
@@ -304,16 +331,18 @@ func TestHLSRuns_ProduceMatchingTimestamps(t *testing.T) {
 		if out, err := exec.Command("ffmpeg", append([]string{"-v", "error"}, args...)...).CombinedOutput(); err != nil {
 			t.Fatalf("ffmpeg: %v: %s", err, out)
 		}
-		out, err := exec.Command("ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
-			"packet=pts_time", "-of", "csv=p=0", filepath.Join(dir, "seg2.ts")).Output()
+		segment, err := os.ReadFile(filepath.Join(dir, "seg2.ts"))
 		if err != nil {
-			t.Fatalf("ffprobe: %v", err)
+			t.Fatalf("read segment: %v", err)
 		}
-		first, _, _ := strings.Cut(string(out), "\n")
-		return strings.Trim(first, ", ")
+		pts, ok := firstVideoPTS(segment)
+		if !ok {
+			t.Fatal("no video timestamp in segment")
+		}
+		return pts
 	}
 
 	if whole, resumed := firstPTS(0), firstPTS(2); whole != resumed {
-		t.Errorf("segment 2 starts at %s when encoded from the start, %s after a restart", whole, resumed)
+		t.Errorf("segment 2 starts at %d when encoded from the start, %d after a restart", whole, resumed)
 	}
 }
