@@ -5,6 +5,7 @@
     import {
         PLAYBACK_SPEEDS,
         isAudioOffSpeed,
+        needsLiteStream,
         rememberSpeed,
         speedFor
     } from '#lib/stores/playbackSpeed.js';
@@ -98,7 +99,21 @@
         videoEl.defaultPlaybackRate = speed;
         videoEl.playbackRate = speed;
         videoEl.preservesPitch = true;
+        onRateChange();
+    }
+
+    /**
+     * Seconds of video to buffer ahead. hls.js counts video time, which sped-up
+     * playback uses faster: hold 15 s of real time, to ride out a slow segment.
+     */
+    function forwardBuffer(rate: number) {
+        return Math.max(30, 15 * rate);
+    }
+
+    function onRateChange() {
+        if (!videoEl) return;
         applyVolumeToVideo();
+        if (hlsInstance) hlsInstance.config.maxBufferLength = forwardBuffer(videoEl.playbackRate);
     }
 
     async function openSpeedMenu() {
@@ -117,6 +132,7 @@
         speed = value;
         applySpeedToVideo();
         rememberSpeed(speedPath, value);
+        matchSourceToSpeed();
         closeSpeedMenu();
         speedButtonEl?.focus();
     }
@@ -161,6 +177,66 @@
     let hlsEndedListener: ((e: Event) => void) | null = null;
     let loadId = 0;
 
+    interface SourceInfo {
+        needsTranscode?: boolean;
+        bitRate?: number;
+    }
+    interface Resume {
+        time: number;
+        play: boolean;
+    }
+
+    let sourceInfo: SourceInfo | null = null;
+    /** Whether the current source is the bit-rate capped stream. */
+    let liteSource = false;
+    /** The HLS session feeding the player, released when it is replaced. */
+    let sessionId: string | null = null;
+    /** Where to take up playback; set until the new source has data there. */
+    let pending: Resume | null = null;
+
+    function resumePoint(): Resume {
+        return pending ?? { time: videoEl?.currentTime ?? 0, play: !videoEl?.paused };
+    }
+
+    /** Swap between the original and the lighter stream as the speed requires. */
+    function matchSourceToSpeed() {
+        // Before the info arrives, the load in progress reads the speed itself.
+        if (!sourceInfo || needsLiteStream(sourceInfo.bitRate, speed) === liteSource) return;
+        loadSource(speedPath, resumePoint());
+    }
+
+    /** Let the server stop encoding a stream nobody is watching. */
+    function releaseSession(id: string | null) {
+        if (!id) return;
+        // keepalive lets the request outlive a page that is closing.
+        fetch(`/api/hls/${id}`, { method: 'DELETE', keepalive: true })?.catch(() => {});
+    }
+
+    async function createSession(p: string, id: number): Promise<string | null> {
+        let data: { sessionId?: string; playlistUrl?: string } | null = null;
+        try {
+            const r = await fetch('/api/hls/session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    path: p,
+                    width: 0,
+                    ...(liteSource && { quality: 'lite' })
+                })
+            });
+            if (r.ok) data = await r.json();
+        } catch {
+            /* the caller falls back to the original */
+        }
+        if (!data?.playlistUrl) return null;
+        if (id !== loadId) {
+            releaseSession(data.sessionId ?? null);
+            return null;
+        }
+        sessionId = data.sessionId ?? null;
+        return data.playlistUrl;
+    }
+
     function encPath(p: string) {
         return p.split('/').map(encodeURIComponent).join('/');
     }
@@ -174,6 +250,8 @@
             hlsInstance.destroy();
             hlsInstance = null;
         }
+        releaseSession(sessionId);
+        sessionId = null;
         if (videoEl && !videoEl.paused) videoEl.pause();
         if (videoEl) {
             videoEl.removeAttribute('src');
@@ -181,7 +259,8 @@
         }
     }
 
-    async function loadSource(p: string) {
+    /** Loads `p`; `resume` continues the current video on a different stream. */
+    async function loadSource(p: string, resume?: Resume) {
         const id = ++loadId;
         const stale = () => id !== loadId;
 
@@ -192,22 +271,33 @@
 
         if (!videoEl) return;
 
-        speedPath = p;
-        speed = speedFor(p);
-        speedMenuOpen = false;
-        applySpeedToVideo();
+        videoEl.loop = loop;
+        pending = resume ?? { time: 0, play: autoplay };
+        if (!resume) {
+            sourceInfo = null;
+            speedPath = p;
+            speed = speedFor(p);
+            speedMenuOpen = false;
+        }
+        // Untracked: this runs inside the source-loading effect, which must not
+        // reload the video when the speed or volume changes.
+        untrack(applySpeedToVideo);
 
-        let info: { needsTranscode?: boolean } | null = null;
-        try {
-            const r = await fetch(`/api/stream-info/${encPath(p)}`);
-            if (r.ok) info = await r.json();
-        } catch {
-            /* non-fatal */
+        let info = sourceInfo;
+        if (!info) {
+            try {
+                const r = await fetch(`/api/stream-info/${encPath(p)}`);
+                if (r.ok) info = await r.json();
+            } catch {
+                /* non-fatal */
+            }
+            if (stale() || !videoEl) return;
+            sourceInfo = info;
         }
 
-        if (stale() || !videoEl) return;
+        liteSource = untrack(() => needsLiteStream(info?.bitRate, speed));
 
-        if (info?.needsTranscode) {
+        if (info?.needsTranscode || liteSource) {
             transcoding = true;
             // hls.js is ~590 kB; load it only when a transcoded stream is needed.
             const { default: HlsLib } = await import('hls.js');
@@ -226,20 +316,10 @@
 
     async function loadViaHls(HlsLib: typeof Hls, p: string, id: number) {
         const stale = () => id !== loadId;
-        let sessionData: { playlistUrl?: string } | null = null;
-        try {
-            const r = await fetch('/api/hls/session', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ path: p, width: 0 })
-            });
-            if (r.ok) sessionData = await r.json();
-        } catch {
-            /* fall through */
-        }
+        const playlistUrl = await createSession(p, id);
 
         if (stale() || !videoEl) return;
-        if (!sessionData?.playlistUrl) {
+        if (!playlistUrl) {
             loadDirect(p, id);
             return;
         }
@@ -247,13 +327,16 @@
         const hls = new HlsLib({
             debug: false,
             lowLatencyMode: false,
-            startPosition: 0,
+            startPosition: pending?.time ?? 0,
+            maxBufferLength: forwardBuffer(untrack(() => speed)),
+            // The default keeps everything played, which a phone has no room for.
+            backBufferLength: 30,
             manifestLoadingTimeOut: 20000,
             levelLoadingTimeOut: 20000,
             fragLoadingTimeOut: 60000
         });
         hlsInstance = hls;
-        hls.loadSource(sessionData.playlistUrl);
+        hls.loadSource(playlistUrl);
         hls.attachMedia(videoEl);
 
         hls.on(HlsLib.Events.MANIFEST_PARSED, () => {
@@ -263,10 +346,7 @@
                 return;
             }
             applySpeedToVideo();
-            if (autoplay) {
-                if (videoEl) videoEl.currentTime = 0;
-                videoEl?.play().catch(() => {});
-            }
+            if (pending ? pending.play : autoplay) videoEl?.play().catch(() => {});
         });
 
         // hls.js ignores native loop — handle manually.
@@ -281,47 +361,41 @@
 
         hls.on(HlsLib.Events.ERROR, (_ev, data) => {
             if (!data.fatal) return;
+            if (!stale()) pending = resumePoint();
             hls.destroy();
             if (hlsInstance === hls) hlsInstance = null;
             if (stale()) return;
+            releaseSession(sessionId);
+            sessionId = null;
             loadDirect(p, id);
         });
     }
 
     async function loadViaNativeHls(p: string, id: number) {
-        const stale = () => id !== loadId;
-        let sessionData: { playlistUrl?: string } | null = null;
-        try {
-            const r = await fetch('/api/hls/session', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ path: p, width: 0 })
-            });
-            if (r.ok) sessionData = await r.json();
-        } catch {
-            /* fall through */
-        }
+        const playlistUrl = await createSession(p, id);
 
-        if (stale() || !videoEl) return;
-        if (!sessionData?.playlistUrl) {
+        if (id !== loadId || !videoEl) return;
+        if (!playlistUrl) {
             loadDirect(p, id);
             return;
         }
-
-        videoEl.src = sessionData.playlistUrl;
-        videoEl.load();
-        videoEl.currentTime = 0;
-        applySpeedToVideo();
-        if (autoplay) videoEl.play().catch(() => {});
+        startElement(playlistUrl);
     }
 
     function loadDirect(p: string, id: number) {
         if (id !== loadId || !videoEl) return;
-        videoEl.src = `/api/stream/${encPath(p)}`;
+        startElement(`/api/stream/${encPath(p)}`);
+    }
+
+    /** Points the video element itself at a URL and takes up playback. */
+    function startElement(url: string) {
+        if (!videoEl) return;
+        const { time, play } = pending ?? { time: 0, play: autoplay };
+        videoEl.src = url;
         videoEl.load();
-        videoEl.currentTime = 0;
+        videoEl.currentTime = time;
         applySpeedToVideo();
-        if (autoplay) videoEl.play().catch(() => {});
+        if (play) videoEl.play().catch(() => {});
     }
 
     function unload() {
@@ -699,9 +773,10 @@
         onplay={onPlay}
         onpause={onPause}
         ontimeupdate={onTimeUpdate}
+        onloadeddata={() => (pending = null)}
         ondurationchange={onDurationChange}
         onerror={onError}
-        onratechange={applyVolumeToVideo}
+        onratechange={onRateChange}
         onended={onEndedHandler}
     ></video>
 

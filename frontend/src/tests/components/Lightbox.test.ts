@@ -685,3 +685,53 @@ describe('Lightbox — dismissing the controls', () => {
         expect(controlsStore.dismissed).toBe(false);
     });
 });
+
+describe('Lightbox — preloading', () => {
+    const video = (id: number): MediaFile => ({
+        ...makeImage(id, `/clip${id}.mp4`),
+        type: 'video'
+    });
+    const clips = [1, 2, 3, 4, 5, 6, 7].map(video);
+
+    it('releases preloads that fall outside the neighbouring items', async () => {
+        const created: HTMLVideoElement[] = [];
+        const createElement = document.createElement.bind(document);
+        const spy = vi.spyOn(document, 'createElement').mockImplementation(((
+            tag: string,
+            options?: ElementCreationOptions
+        ) => {
+            const element = createElement(tag, options);
+            if (tag === 'video') created.push(element as HTMLVideoElement);
+            return element;
+        }) as typeof document.createElement);
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => Response.json({}))
+        );
+
+        // Preload elements are the detached ones; the player's is in the page.
+        const loaded = () =>
+            created
+                .filter((v) => !v.isConnected && v.getAttribute('src'))
+                .map((v) => v.getAttribute('src')!.match(/clip\d/)![0])
+                .sort();
+
+        lightboxStore.close();
+        render(Lightbox);
+        lightboxStore.show(clips[0], clips);
+        await tick();
+        expect(loaded()).toEqual(['clip1', 'clip2', 'clip3']);
+
+        for (let i = 0; i < 6; i++) {
+            lightboxStore.next();
+            await tick();
+        }
+        expect(loaded()).toEqual(['clip5', 'clip6', 'clip7']);
+
+        lightboxStore.close();
+        await tick();
+        expect(loaded()).toEqual([]);
+        spy.mockRestore();
+        vi.unstubAllGlobals();
+    });
+});

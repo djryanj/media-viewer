@@ -143,6 +143,12 @@ The speed button in the video controls (it shows the current speed, such as `1x`
 
 Speeds are stored in your browser, so they are not shared between devices.
 
+#### Large videos at high speed
+
+Playing at 5x needs five times as much data every second. When a video's bit rate multiplied by the speed passes 40 Mbit/s, the player switches to a lighter version that the server encodes as you watch (at most 720p, about 4 Mbit/s), keeping your place. It returns to the original at lower speeds, and always plays the original at normal speed and below. If the server cannot transcode, the original keeps playing.
+
+A hardware encoder helps here: on a slow CPU the server may not encode as fast as you are watching.
+
 ### Navigation in Lightbox
 
 - **Keyboard**: Use ++left++ and ++right++ arrow keys

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- feat(transcoding): videos too heavy to play sped up (bit rate x speed over 40 Mbit/s) switch to a lighter stream, at most 720p and about 4 Mbit/s, and back again at lower speeds, keeping the position. ([#773](https://github.com/djryanj/media-viewer/issues/773))
+- feat(transcoding): re-encoded videos show their full length immediately and can be sought anywhere, instead of the seek bar growing as they encode. The encoder stops when you leave the video. ([#773](https://github.com/djryanj/media-viewer/issues/773))
+
+### Fixed
+
+- fix(transcoding): NVENC transcodes are cut into 2 s segments as intended, and 29.97 fps sources no longer get broken timestamps in the NVIDIA image. ([#773](https://github.com/djryanj/media-viewer/issues/773))
+- fix(ui): sped-up transcoded video buffers further ahead, so a slow segment is less likely to cause a skip. ([#773](https://github.com/djryanj/media-viewer/issues/773))
+- fix(ui): the lightbox releases videos and images preloaded for items you have moved away from. ([#773](https://github.com/djryanj/media-viewer/issues/773))
+
 ## [0.22.0] - 12-29-2026
 
 ### Added

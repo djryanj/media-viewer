@@ -77,6 +77,7 @@ type VideoInfo struct {
 	Width          int     `json:"width"`
 	Height         int     `json:"height"`
 	Codec          string  `json:"codec"`
+	BitRate        int64   `json:"bitRate"` // whole file, bits per second; 0 if unknown
 	NeedsTranscode bool    `json:"needsTranscode"`
 }
 
@@ -221,6 +222,11 @@ func (t *Transcoder) GetVideoInfo(ctx context.Context, filePath string) (*VideoI
 		info.Height, _ = strconv.Atoi(heightStr)
 	}
 
+	// The container's bit rate; each stream reports its own earlier in the output.
+	if format := strings.Index(output, `"format"`); format != -1 {
+		info.BitRate = parseBitRate(output[format:])
+	}
+
 	// Tier 1: Ensure dimensions are even (required by H.264 encoder)
 	// Adjust odd dimensions to prevent encoding failures
 	if info.Width%2 != 0 {
@@ -237,6 +243,18 @@ func (t *Transcoder) GetVideoInfo(ctx context.Context, filePath string) (*VideoI
 	info.NeedsTranscode = !compatibleCodecs[info.Codec] || !compatibleContainers[ext]
 
 	return info, nil
+}
+
+// parseBitRate reads the first "bit_rate" value of an ffprobe JSON fragment.
+func parseBitRate(fragment string) int64 {
+	_, rest, found := strings.Cut(fragment, `"bit_rate"`)
+	if !found {
+		return 0
+	}
+	_, rest, _ = strings.Cut(rest, `"`)
+	value, _, _ := strings.Cut(rest, `"`)
+	rate, _ := strconv.ParseInt(value, 10, 64)
+	return rate
 }
 
 // GetOrStartTranscode checks if video is cached, or starts transcoding in background

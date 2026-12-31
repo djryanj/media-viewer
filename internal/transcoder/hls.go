@@ -9,6 +9,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -29,6 +31,26 @@ const (
 	hlsPlaylistWaitTimeout = 30 * time.Second
 	hlsSegmentPollInterval = 200 * time.Millisecond
 	hlsIdleKillTimeout     = 10 * time.Minute
+
+	// Restartable encoders are cheap to stop: the next segment request starts
+	// them again, so an abandoned one need not run on for long.
+	hlsRestartableIdleTimeout = time.Minute
+	hlsCleanerInterval        = 15 * time.Second
+
+	// hlsRestartDistance is how far ahead of the encoder, in segments, a
+	// request may be and still be worth waiting for. Anything further is a
+	// seek, and the encoder restarts there.
+	hlsRestartDistance = 15
+
+	// hlsTimestampBase is where segmented sessions' timestamps start, in
+	// seconds. The player works relative to it.
+	hlsTimestampBase = 10
+
+	// The "lite" rendition, for playback speeds the network cannot feed.
+	hlsLiteShortSide = 720
+	hlsLiteBitrate   = "3M"
+	hlsLiteMaxrate   = "4M"
+	hlsLiteBufsize   = "8M"
 )
 
 // HLSSession holds the state for one HLS transcoding session.
@@ -41,6 +63,14 @@ type HLSSession struct {
 	TargetWidth int
 	SessionDir  string
 	srcModTime  time.Time // mtime of source when session was created
+	Lite        bool      // bit-rate capped rendition
+	// Segmented sessions publish their whole playlist up front, and their
+	// encoder can be stopped and restarted at any segment.
+	Segmented bool
+	info      VideoInfo
+	ensure    func(index int) error // nil unless Segmented
+
+	restartMu sync.Mutex // serializes encoder restarts
 
 	mu         sync.Mutex
 	cmd        *exec.Cmd
@@ -48,6 +78,10 @@ type HLSSession struct {
 	done       chan struct{} // closed by the ffmpeg-waiter goroutine
 	err        error         // ffmpeg exit error; set before done is closed
 	lastAccess time.Time
+	generation int  // bumped when a run is stopped on purpose
+	stopped    bool // the current run was stopped on purpose
+	runStart   int  // first segment of the current run
+	nextSeg    int  // first segment the current run has not been seen to write
 }
 
 // PlaylistPath returns the path to the HLS playlist file for this session.
@@ -63,11 +97,36 @@ func (s *HLSSession) SegmentPath(index int) string {
 // IsDone reports whether the ffmpeg process has exited.
 func (s *HLSSession) IsDone() bool {
 	select {
-	case <-s.done:
+	case <-s.doneChan():
 		return true
 	default:
 		return false
 	}
+}
+
+// doneChan returns the current run's completion channel; a restart replaces it.
+func (s *HLSSession) doneChan() chan struct{} {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.done
+}
+
+// stop ends the current encoder run and waits for it to exit. Unlike kill, the
+// session stays usable: the next request for a missing segment restarts it.
+func (s *HLSSession) stop() {
+	s.mu.Lock()
+	if !s.started {
+		s.mu.Unlock()
+		return
+	}
+	s.generation++
+	s.stopped = true
+	s.err = nil
+	done := s.done
+	s.mu.Unlock()
+
+	s.kill()
+	<-done
 }
 
 // Touch updates the last-access timestamp (called on every client request).
@@ -131,6 +190,12 @@ func (s *HLSSession) WaitForSegment(ctx context.Context, index int, timeout time
 	segPath := s.SegmentPath(index)
 	deadline := time.Now().Add(timeout)
 
+	if s.ensure != nil {
+		if err := s.ensure(index); err != nil {
+			return "", err
+		}
+	}
+
 	for {
 		if _, err := os.Stat(segPath); err == nil {
 			return segPath, nil
@@ -138,17 +203,23 @@ func (s *HLSSession) WaitForSegment(ctx context.Context, index int, timeout time
 
 		// If ffmpeg has exited, the segment will never appear.
 		select {
-		case <-s.done:
+		case <-s.doneChan():
 			if _, err := os.Stat(segPath); err == nil {
 				return segPath, nil
 			}
 			s.mu.Lock()
-			sessionErr := s.err
+			sessionErr, stopped := s.err, s.stopped
 			s.mu.Unlock()
 			if sessionErr != nil {
 				return "", fmt.Errorf("ffmpeg failed: %w", sessionErr)
 			}
-			return "", fmt.Errorf("segment %d not found (transcoding complete)", index)
+			if !stopped || s.ensure == nil {
+				return "", fmt.Errorf("segment %d not found (transcoding complete)", index)
+			}
+			// Stopped while this request was waiting: start it again.
+			if err := s.ensure(index); err != nil {
+				return "", err
+			}
 		default:
 		}
 
@@ -192,11 +263,27 @@ func hlsSessionKey(sourcePath string, targetWidth int) string {
 // A session is considered stale if the source file's mtime has advanced since
 // the session was created; stale sessions are discarded and recreated.
 func (t *Transcoder) GetOrCreateHLSSession(_ context.Context, sourcePath string, targetWidth int, info *VideoInfo) (*HLSSession, error) {
+	//nolint:contextcheck // Background context is intentional: HLS encoding must outlive the HTTP request.
+	return t.getOrCreateHLSSession(sourcePath, targetWidth, info, false)
+}
+
+// GetOrCreateLiteHLSSession is GetOrCreateHLSSession for the lighter rendition:
+// H.264 re-encoded at no more than 720p with a capped bit rate.
+func (t *Transcoder) GetOrCreateLiteHLSSession(_ context.Context, sourcePath string, targetWidth int, info *VideoInfo) (*HLSSession, error) {
+	//nolint:contextcheck // Background context is intentional: HLS encoding must outlive the HTTP request.
+	return t.getOrCreateHLSSession(sourcePath, targetWidth, info, true)
+}
+
+func (t *Transcoder) getOrCreateHLSSession(sourcePath string, targetWidth int, info *VideoInfo, lite bool) (*HLSSession, error) {
 	if !t.enabled {
 		return nil, fmt.Errorf("transcoding required but disabled")
 	}
 
-	sessionID := hlsSessionKey(sourcePath, targetWidth)
+	keyPath := sourcePath
+	if lite {
+		keyPath += "\x00lite"
+	}
+	sessionID := hlsSessionKey(keyPath, targetWidth)
 	sessionDir := filepath.Join(t.cacheDir, "hls", sessionID)
 
 	t.hlsSessionsMu.Lock()
@@ -224,6 +311,13 @@ func (t *Transcoder) GetOrCreateHLSSession(_ context.Context, sourcePath string,
 		return nil, fmt.Errorf("failed to stat source file: %w", err)
 	}
 
+	needsScaling := targetWidth > 0 && targetWidth < info.Width
+	segmented := info.Duration > 0 && (lite || needsScaling || !compatibleCodecs[info.Codec])
+	if segmented {
+		// Segments left by an earlier server run would look like this run's.
+		_ = os.RemoveAll(sessionDir)
+	}
+
 	if err := os.MkdirAll(sessionDir, 0o750); err != nil {
 		t.hlsSessionsMu.Unlock()
 		return nil, fmt.Errorf("failed to create HLS session directory: %w", err)
@@ -237,8 +331,21 @@ func (t *Transcoder) GetOrCreateHLSSession(_ context.Context, sourcePath string,
 		srcModTime:  srcInfo.ModTime(),
 		done:        make(chan struct{}),
 		lastAccess:  time.Now(),
+		Lite:        lite,
+		Segmented:   segmented,
+		info:        *info,
+	}
+	if segmented {
+		if err := os.WriteFile(session.PlaylistPath(), vodPlaylist(info.Duration), 0o600); err != nil {
+			t.hlsSessionsMu.Unlock()
+			return nil, fmt.Errorf("failed to write HLS playlist: %w", err)
+		}
+		session.ensure = func(index int) error { return t.ensureHLSEncoder(session, index) }
 	}
 
+	// Held until ffmpeg is running, so an early request cannot start a second one.
+	session.restartMu.Lock()
+	defer session.restartMu.Unlock()
 	t.hlsSessions[sessionID] = session
 	t.hlsSessionsMu.Unlock()
 
@@ -267,9 +374,14 @@ func (t *Transcoder) GetHLSSession(sessionID string) *HLSSession {
 // has started; a goroutine waits for it to finish.
 func (t *Transcoder) startHLSTranscode(session *HLSSession, info *VideoInfo) error {
 	needsScaling := session.TargetWidth > 0 && session.TargetWidth < info.Width
-	needsReencode := !compatibleCodecs[info.Codec] || needsScaling
+	needsReencode := session.Lite || !compatibleCodecs[info.Codec] || needsScaling
 
-	args, err := t.buildHLSFFmpegArgs(session.SourcePath, session.SessionDir, session.TargetWidth, info, needsReencode, false)
+	session.mu.Lock()
+	done, generation := session.done, session.generation
+	run := hlsRun{lite: session.Lite, segmented: session.Segmented, start: session.runStart}
+	session.mu.Unlock()
+
+	args, err := t.buildHLSFFmpegArgs(session.SourcePath, session.SessionDir, session.TargetWidth, info, needsReencode, false, run)
 	if err != nil {
 		return err
 	}
@@ -302,17 +414,19 @@ func (t *Transcoder) startHLSTranscode(session *HLSSession, info *VideoInfo) err
 
 	logging.Info("HLS: started session %s for %s (width=%d)", session.ID, session.SourcePath, session.TargetWidth)
 
-	go t.waitHLSProcess(session, cmd, processKey, &stderrBuf, logFile, info, needsReencode)
+	go t.waitHLSProcess(session, cmd, processKey, &stderrBuf, logFile, info, needsReencode, run, done, generation)
 
 	return nil
 }
 
 // waitHLSProcess waits for the ffmpeg process to exit, records the result, and
 // triggers a CPU retry if a GPU error is detected.  It must be run in a goroutine.
-func (t *Transcoder) waitHLSProcess(session *HLSSession, cmd *exec.Cmd, processKey string, stderrBuf *bytes.Buffer, logFile *os.File, info *VideoInfo, needsReencode bool) {
+func (t *Transcoder) waitHLSProcess(session *HLSSession, cmd *exec.Cmd, processKey string, stderrBuf *bytes.Buffer, logFile *os.File, info *VideoInfo, needsReencode bool, run hlsRun, done chan struct{}, generation int) {
 	defer func() {
 		t.processMu.Lock()
-		delete(t.processes, processKey)
+		if t.processes[processKey] == cmd {
+			delete(t.processes, processKey)
+		}
 		t.processMu.Unlock()
 		if logFile != nil {
 			_ = logFile.Close()
@@ -320,12 +434,20 @@ func (t *Transcoder) waitHLSProcess(session *HLSSession, cmd *exec.Cmd, processK
 	}()
 
 	cmdErr := cmd.Wait()
+	defer close(done)
+
+	session.mu.Lock()
+	stopped := session.generation != generation
+	session.mu.Unlock()
+	if stopped {
+		return
+	}
+
 	if cmdErr == nil {
 		session.mu.Lock()
 		session.err = nil
 		session.mu.Unlock()
 		logging.Info("HLS: session %s completed successfully", session.ID)
-		close(session.done)
 		return
 	}
 
@@ -337,22 +459,20 @@ func (t *Transcoder) waitHLSProcess(session *HLSSession, cmd *exec.Cmd, processK
 
 	// GPU-then-CPU retry (mirrors the existing transcodeDirectToCache pattern).
 	if t.gpuAvailable && t.isGPUError(stderrStr) && !t.shuttingDown.Load() {
-		t.retryHLSWithCPU(session, processKey, info, needsReencode)
+		t.retryHLSWithCPU(session, processKey, info, needsReencode, run, generation)
 	}
-
-	close(session.done)
 }
 
 // retryHLSWithCPU disables GPU acceleration and re-runs ffmpeg using software
 // encoding.  The result is recorded on session.err.
-func (t *Transcoder) retryHLSWithCPU(session *HLSSession, processKey string, info *VideoInfo, needsReencode bool) {
+func (t *Transcoder) retryHLSWithCPU(session *HLSSession, processKey string, info *VideoInfo, needsReencode bool, run hlsRun, generation int) {
 	logging.Warn("HLS: GPU encode failed for session %s, retrying with CPU", session.ID)
 
 	t.gpuMu.Lock()
 	t.gpuAvailable = false
 	t.gpuMu.Unlock()
 
-	retryArgs, err := t.buildHLSFFmpegArgs(session.SourcePath, session.SessionDir, session.TargetWidth, info, needsReencode, true)
+	retryArgs, err := t.buildHLSFFmpegArgs(session.SourcePath, session.SessionDir, session.TargetWidth, info, needsReencode, true, run)
 	if err != nil {
 		return
 	}
@@ -366,6 +486,15 @@ func (t *Transcoder) retryHLSWithCPU(session *HLSSession, processKey string, inf
 		return
 	}
 
+	// Let stop and kill reach the retry too.
+	session.mu.Lock()
+	session.cmd = retryCmd
+	stopped := session.generation != generation
+	session.mu.Unlock()
+	if stopped {
+		_ = retryCmd.Process.Kill()
+	}
+
 	t.processMu.Lock()
 	t.processes[processKey+":cpu"] = retryCmd
 	t.processMu.Unlock()
@@ -377,6 +506,10 @@ func (t *Transcoder) retryHLSWithCPU(session *HLSSession, processKey string, inf
 	t.processMu.Unlock()
 
 	session.mu.Lock()
+	if session.generation != generation {
+		session.mu.Unlock()
+		return
+	}
 	if retryWaitErr != nil {
 		session.err = fmt.Errorf("ffmpeg CPU retry error: %w — %s", retryWaitErr, retryStderr.String())
 		logging.Error("HLS: CPU retry for session %s also failed: %v", session.ID, session.err)
@@ -389,7 +522,15 @@ func (t *Transcoder) retryHLSWithCPU(session *HLSSession, processKey string, inf
 
 // buildHLSFFmpegArgs constructs the ffmpeg argument list for HLS output.
 // The output is a set of MPEG-TS segment files and a playlist in sessionDir.
-func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidth int, info *VideoInfo, needsReencode, forceCPU bool) ([]string, error) {
+func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidth int, info *VideoInfo, needsReencode, forceCPU bool, runs ...hlsRun) ([]string, error) {
+	var run hlsRun
+	if len(runs) > 0 {
+		run = runs[0]
+	}
+	if run.lite && targetWidth == 0 {
+		targetWidth = liteWidth(info)
+	}
+
 	cleanInput, err := sanitizeFilePath(inputPath)
 	if err != nil {
 		return nil, fmt.Errorf("invalid input file: %w", err)
@@ -402,6 +543,9 @@ func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidt
 		args = append(args, "-init_hw_device", "vaapi=vaapi0:/dev/dri/renderD128", "-filter_hw_device", "vaapi0")
 	}
 
+	if run.start > 0 {
+		args = append(args, "-ss", strconv.Itoa(run.start*hlsSegmentDuration))
+	}
 	args = append(args, "-i", cleanInput)
 
 	needsScaling := targetWidth > 0 && targetWidth < info.Width
@@ -416,6 +560,9 @@ func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidt
 	default:
 		args = t.addCPUEncoderArgs(args, targetWidth, info, needsScaling)
 	}
+	if run.lite {
+		args = capBitrate(args)
+	}
 
 	// Audio.
 	args = append(args, "-c:a", "aac", "-b:a", "128k")
@@ -426,17 +573,36 @@ func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidt
 		args = append(args,
 			"-force_key_frames", fmt.Sprintf("expr:gte(t,n_forced*%d)", hlsSegmentDuration),
 		)
+		// Without -forced-idr NVENC's forced frames are not IDR frames, and the
+		// muxer only cuts at those. B-frames are off because ffmpeg 5.1 (the
+		// NVIDIA image) stamps them with wrong times on 29.97 fps sources.
+		if slices.Contains(args, "h264_nvenc") {
+			args = append(args, "-forced-idr", "1", "-bf", "0")
+		}
 	}
 
 	// HLS muxer.
 	segmentPattern := filepath.Join(sessionDir, "seg%d.ts")
 	playlistPath := filepath.Join(sessionDir, "playlist.m3u8")
+	if run.segmented {
+		// The published playlist is already complete; keep ffmpeg's apart.
+		playlistPath = filepath.Join(sessionDir, "encoder.m3u8")
+	}
+	if run.segmented {
+		// Every run must stamp a segment identically. Left alone, ffmpeg shifts
+		// a run from the start (B-frames give it negative DTS) but not a
+		// restarted one, so all runs are offset clear of zero.
+		args = append(args, "-output_ts_offset", strconv.Itoa(run.start*hlsSegmentDuration+hlsTimestampBase))
+	}
+	if run.start > 0 {
+		args = append(args, "-start_number", strconv.Itoa(run.start))
+	}
 
 	args = append(args,
 		"-f", "hls",
 		"-hls_time", fmt.Sprintf("%d", hlsSegmentDuration),
 		"-hls_segment_type", "mpegts",
-		"-hls_flags", "independent_segments",
+		"-hls_flags", "independent_segments+temp_file",
 		"-hls_list_size", "0",
 		"-hls_segment_filename", segmentPattern,
 		playlistPath,
@@ -453,7 +619,7 @@ func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidt
 // processes for sessions that clients have stopped touching.
 func (t *Transcoder) startHLSSessionCleaner() {
 	go func() {
-		ticker := time.NewTicker(5 * time.Minute)
+		ticker := time.NewTicker(hlsCleanerInterval)
 		defer ticker.Stop()
 		for range ticker.C {
 			if t.shuttingDown.Load() {
@@ -480,7 +646,15 @@ func (t *Transcoder) cleanIdleHLSSessions() {
 		idle := time.Since(session.lastAccess)
 		session.mu.Unlock()
 
-		if idle > hlsIdleKillTimeout {
+		if session.Segmented {
+			// A session in the middle of a restart is in use. TryLock also keeps
+			// the lock order: a restart may need hlsSessionsMu, held here.
+			if idle > hlsRestartableIdleTimeout && session.restartMu.TryLock() {
+				logging.Info("HLS: stopping idle encoder for session %s (idle for %v)", id, idle.Round(time.Second))
+				session.stop()
+				session.restartMu.Unlock()
+			}
+		} else if idle > hlsIdleKillTimeout {
 			logging.Info("HLS: killing idle session %s (idle for %v)", id, idle.Round(time.Second))
 			session.kill()
 		}

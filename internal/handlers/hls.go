@@ -18,10 +18,12 @@ import (
 // for the requested video file.
 //
 // POST /api/hls/session
-// Request body (JSON): {"path": "folder/video.mkv", "width": 0}
+// Request body (JSON): {"path": "folder/video.mkv", "width": 0, "quality": ""}
+// quality is "" for the normal rendition, or "lite" for the bit-rate capped one
+// used at high playback speeds.
 // Response body (JSON): {"sessionId": "abcdef0123456789", "playlistUrl": "/api/hls/abcdef0123456789/playlist.m3u8"}
 //
-// The session ID is a stable 16-hex-character hash of (sourcePath, targetWidth).
+// The session ID is a stable 16-hex-character hash of the path, width and quality.
 // Clients should supply the returned playlistUrl directly to hls.js.
 func (h *Handlers) CreateHLSSession(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -29,6 +31,8 @@ func (h *Handlers) CreateHLSSession(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Path  string `json:"path"`
 		Width int    `json:"width"`
+		// "" or "lite"
+		Quality string `json:"quality"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
@@ -36,6 +40,11 @@ func (h *Handlers) CreateHLSSession(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Path == "" {
 		http.Error(w, "path is required", http.StatusBadRequest)
+		return
+	}
+
+	if req.Quality != "" && req.Quality != "lite" {
+		http.Error(w, "unknown quality", http.StatusBadRequest)
 		return
 	}
 
@@ -65,7 +74,11 @@ func (h *Handlers) CreateHLSSession(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	session, err := h.transcoder.GetOrCreateHLSSession(ctx, fullPath, req.Width, info)
+	create := h.transcoder.GetOrCreateHLSSession
+	if req.Quality == "lite" {
+		create = h.transcoder.GetOrCreateLiteHLSSession
+	}
+	session, err := create(ctx, fullPath, req.Width, info)
 	if err != nil {
 		logging.Error("CreateHLSSession: %v", err)
 		http.Error(w, "Failed to create HLS session", http.StatusInternalServerError)
@@ -79,6 +92,16 @@ func (h *Handlers) CreateHLSSession(w http.ResponseWriter, r *http.Request) {
 		responseKeySessionID: session.ID,
 		"playlistUrl":        "/api/hls/" + session.ID + "/playlist.m3u8",
 	})
+}
+
+// StopHLSSession stops a session's encoder once the player has left the video.
+//
+// DELETE /api/hls/{sessionId:[0-9a-f]+}
+//
+// Segments already written stay cached, and a later request restarts the encoder.
+func (h *Handlers) StopHLSSession(w http.ResponseWriter, r *http.Request) {
+	h.transcoder.StopHLSSession(mux.Vars(r)["sessionId"])
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // GetHLSPlaylist serves the HLS master playlist for an active session.
