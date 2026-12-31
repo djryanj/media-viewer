@@ -134,6 +134,7 @@ func (pw *ParallelWalker) Walk() ([]database.MediaFile, error) {
 	collectorWg.Add(1)
 	go func() {
 		defer collectorWg.Done()
+		var rate rateMeter
 		for result := range pw.results {
 			if result.err != nil {
 				pw.errorsCount.Add(1)
@@ -147,13 +148,9 @@ func (pw *ParallelWalker) Walk() ([]database.MediaFile, error) {
 
 				n := atomic.AddInt64(&walkCount, 1)
 				if n%500 == 0 {
-					elapsed := time.Since(startTime)
-					itemsPerSecond := 0.0
-					if elapsed.Seconds() > 0 {
-						itemsPerSecond = float64(n) / elapsed.Seconds()
-					}
-					logging.Info("Walk progress: %d items discovered (%.0f items/s)",
-						n, itemsPerSecond)
+					current, average := rate.sample(n, startTime, time.Now())
+					logging.Info("Walk progress: %d items discovered (%.0f items/s now, %.0f items/s average)",
+						n, current, average)
 				}
 			}
 		}
