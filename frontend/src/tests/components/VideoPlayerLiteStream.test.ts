@@ -54,6 +54,8 @@ interface Call {
     body?: { quality?: string };
 }
 let calls: Call[];
+/** What the server says it has repackaged so far. */
+let progress = 0;
 
 function stubServer(info: object, { sessions = true } = {}) {
     calls = [];
@@ -64,6 +66,8 @@ function stubServer(info: object, { sessions = true } = {}) {
             if (init?.body) call.body = JSON.parse(init.body as string);
             calls.push(call);
             if (url.startsWith('/api/stream-info/')) return Response.json(info);
+            if (url.startsWith('/api/stream-progress/'))
+                return Response.json({ percent: progress });
             if (call.method === 'POST') {
                 if (!sessions) return new Response('disabled', { status: 500 });
                 const id = call.body?.quality === 'lite' ? 'lite1' : 'full1';
@@ -256,5 +260,87 @@ describe('VideoPlayer — buffer at high speed', () => {
         await fireEvent(video, new Event('ratechange'));
 
         expect(hls.instances[0].config.maxBufferLength).toBe(60);
+    });
+});
+
+describe('VideoPlayer — repackaged files', () => {
+    it('says it is preparing the video, and plays it from the direct URL', async () => {
+        // jsdom reports a duration as soon as a source loads; a browser only does
+        // so once data arrives, which is after the server has repackaged the file.
+        const withhold = (e: Event) => e.stopPropagation();
+        window.addEventListener('durationchange', withhold, true);
+        stubServer({ bitRate: 5_000_000, needsTranscode: false, needsRemux: true });
+        const { video } = await renderPlayer();
+
+        expect(await screen.findByText('Preparing video')).toBeTruthy();
+        expect(video.src).toContain('/api/stream/a.mp4');
+        expect(posts()).toHaveLength(0);
+        window.removeEventListener('durationchange', withhold, true);
+    });
+
+    it('keeps saying so after playback is requested, until the video plays', async () => {
+        const withhold = (e: Event) => e.stopPropagation();
+        window.addEventListener('durationchange', withhold, true);
+        stubServer({ bitRate: 5_000_000, needsTranscode: false, needsRemux: true });
+        const { video } = await renderPlayer();
+        await screen.findByText('Preparing video');
+
+        // A browser fires `play` at once, and `playing` when there is data.
+        await fireEvent(video, new Event('play'));
+        expect(screen.queryByText('Preparing video')).toBeTruthy();
+
+        await fireEvent(video, new Event('playing'));
+        expect(screen.queryByText('Preparing video')).toBeNull();
+        window.removeEventListener('durationchange', withhold, true);
+    });
+
+    it('shows how far the server has got', async () => {
+        const withhold = (e: Event) => e.stopPropagation();
+        window.addEventListener('durationchange', withhold, true);
+        progress = 40;
+        stubServer({ bitRate: 5_000_000, needsTranscode: false, needsRemux: true });
+        await renderPlayer();
+
+        const bar = await screen.findByRole('progressbar', {}, { timeout: 2000 });
+        expect(bar.getAttribute('aria-valuenow')).toBe('40');
+        expect(screen.getByText('40%')).toBeTruthy();
+
+        progress = 75;
+        expect(await screen.findByText('75%', {}, { timeout: 2000 })).toBeTruthy();
+
+        // Once ready, what is left is ordinary loading.
+        progress = 100;
+        await vi.waitFor(() => expect(screen.queryByText('Preparing video')).toBeNull(), {
+            timeout: 2000
+        });
+        window.removeEventListener('durationchange', withhold, true);
+    });
+});
+
+describe('VideoPlayer — playback debugging', () => {
+    const reports = () => calls.filter((c) => c.url.startsWith('/api/playback-debug?'));
+    const PLAIN = { bitRate: 5_000_000, needsTranscode: false };
+
+    it('shows nothing and reports nothing by default', async () => {
+        stubServer(PLAIN);
+        const { video, container } = await renderPlayer();
+        await fireEvent(video, new Event('waiting'));
+
+        expect(container.querySelector('[data-testid="playback-debug"]')).toBeNull();
+        expect(reports()).toHaveLength(0);
+    });
+
+    it('shows statistics and reports events when the server asks for it', async () => {
+        stubServer({ ...PLAIN, playbackDebug: true });
+        const { video, container, unmount } = await renderPlayer();
+
+        await vi.waitFor(() =>
+            expect(container.querySelector('[data-testid="playback-debug"]')).toBeTruthy()
+        );
+        await fireEvent(video, new Event('waiting'));
+        expect(reports().some((c) => c.url.includes('ev=waiting'))).toBe(true);
+
+        unmount();
+        expect(document.querySelector('[data-testid="playback-debug"]')).toBeNull();
     });
 });

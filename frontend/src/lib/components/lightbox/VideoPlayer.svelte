@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onDestroy, tick, untrack } from 'svelte';
     import type Hls from 'hls.js';
+    import { playbackDebug } from './playbackDebug.js';
     import { controlsStore } from '#lib/stores/controls.svelte.js';
     import {
         PLAYBACK_SPEEDS,
@@ -55,7 +56,8 @@
     let isInteractingWithBar = $state(false);
     let hasError = $state(false);
     let loading = $state(false);
-    let transcoding = $state(false);
+    /** What the server is doing that the viewer is waiting on, if anything. */
+    let serverWork = $state<'' | 'Transcoding video' | 'Preparing video'>('');
 
     // ── Volume (persisted) ────────────────────────────────────────────────────
     let volume = $state(loadVolume());
@@ -179,6 +181,10 @@
 
     interface SourceInfo {
         needsTranscode?: boolean;
+        /** The server repackages the file before the first byte of it arrives. */
+        needsRemux?: boolean;
+        /** The server wants playback statistics shown and reported. */
+        playbackDebug?: boolean;
         bitRate?: number;
     }
     interface Resume {
@@ -187,6 +193,7 @@
     }
 
     let sourceInfo: SourceInfo | null = null;
+    let debugging = $state(false);
     /** Whether the current source is the bit-rate capped stream. */
     let liteSource = false;
     /** The HLS session feeding the player, released when it is replaced. */
@@ -267,7 +274,7 @@
         cleanupPrev();
         hasError = false;
         loading = true;
-        transcoding = false;
+        serverWork = '';
 
         if (!videoEl) return;
 
@@ -293,12 +300,13 @@
             }
             if (stale() || !videoEl) return;
             sourceInfo = info;
+            debugging = info?.playbackDebug ?? false;
         }
 
         liteSource = untrack(() => needsLiteStream(info?.bitRate, speed));
 
         if (info?.needsTranscode || liteSource) {
-            transcoding = true;
+            serverWork = 'Transcoding video';
             // hls.js is ~590 kB; load it only when a transcoded stream is needed.
             const { default: HlsLib } = await import('hls.js');
             if (stale() || !videoEl) return;
@@ -311,6 +319,7 @@
                 return;
             }
         }
+        if (info?.needsRemux) serverWork = 'Preparing video';
         loadDirect(p, id);
     }
 
@@ -402,6 +411,33 @@
         loadId++;
         cleanupPrev();
     }
+
+    // ── Preparation progress ──────────────────────────────────────────────────
+    let preparedPercent = $state(0);
+
+    $effect(() => {
+        if (serverWork !== 'Preparing video') return;
+        const url = `/api/stream-progress/${encPath(path)}`;
+        let cancelled = false;
+        preparedPercent = 0;
+        const timer = setInterval(async () => {
+            try {
+                const r = await fetch(url);
+                if (!r.ok) return;
+                const { percent } = await r.json();
+                if (cancelled) return;
+                // Ready: what is left is ordinary loading.
+                if (percent >= 100) serverWork = '';
+                else preparedPercent = percent;
+            } catch {
+                /* the spinner carries on without a figure */
+            }
+        }, 500);
+        return () => {
+            cancelled = true;
+            clearInterval(timer);
+        };
+    });
 
     // ── Volume application ────────────────────────────────────────────────────
     function applyVolumeToVideo() {
@@ -704,11 +740,16 @@
     function onPlay() {
         // Watching it is what makes this speed the video's own.
         if (speedPath) rememberSpeed(speedPath, speed);
-        loading = false;
-        transcoding = false;
+        // While the file is being repackaged, `play` only means playback was
+        // requested: nothing arrives until the server has finished.
+        if (serverWork !== 'Preparing video') onPlaying();
         paused = false;
         scheduleHide();
         acquireWakeLock();
+    }
+    function onPlaying() {
+        loading = false;
+        serverWork = '';
     }
     function onPause() {
         paused = true;
@@ -723,12 +764,12 @@
         if (videoEl) {
             duration = videoEl.duration;
             loading = false;
-            transcoding = false;
+            serverWork = '';
         }
     }
     function onError() {
         loading = false;
-        transcoding = false;
+        serverWork = '';
         hasError = true;
     }
     function onEndedHandler() {
@@ -771,12 +812,14 @@
         playsinline
         preload="metadata"
         onplay={onPlay}
+        onplaying={onPlaying}
         onpause={onPause}
         ontimeupdate={onTimeUpdate}
         onloadeddata={() => (pending = null)}
         ondurationchange={onDurationChange}
         onerror={onError}
         onratechange={onRateChange}
+        {@attach debugging ? playbackDebug : undefined}
         onended={onEndedHandler}
     ></video>
 
@@ -785,14 +828,38 @@
     {/if}
 
     {#if loading && !hasError}
-        <div
-            class="vp-loading"
-            aria-live="polite"
-            aria-label={transcoding ? 'Transcoding video' : 'Loading video'}
-        >
-            <div class="vp-spinner" aria-hidden="true"></div>
-            {#if transcoding}
-                <span class="vp-loading-label">Transcoding video…</span>
+        <div class="vp-loading" aria-live="polite" aria-label={serverWork || 'Loading video'}>
+            {#if serverWork === 'Preparing video' && preparedPercent > 0}
+                <div
+                    class="vp-progress-ring"
+                    role="progressbar"
+                    aria-label="Preparing video"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={preparedPercent}
+                >
+                    <!-- The radius makes the circumference 100, one unit per percent. -->
+                    <svg viewBox="0 0 36 36" aria-hidden="true">
+                        <circle class="vp-ring-track" cx="18" cy="18" r="15.9155" />
+                        <circle
+                            class="vp-ring-fill"
+                            cx="18"
+                            cy="18"
+                            r="15.9155"
+                            stroke-dasharray="{preparedPercent} 100"
+                        />
+                    </svg>
+                    <span>{preparedPercent}%</span>
+                </div>
+            {:else}
+                <div class="vp-spinner" aria-hidden="true"></div>
+            {/if}
+            {#if serverWork}
+                <span class="vp-loading-label">
+                    <span>{serverWork}</span><span class="vp-dots" aria-hidden="true">
+                        <span>.</span><span>.</span><span>.</span>
+                    </span>
+                </span>
             {/if}
         </div>
     {/if}
@@ -1123,6 +1190,57 @@
         font-size: 0.8125rem;
         color: rgba(255, 255, 255, 0.65);
         letter-spacing: 0.01em;
+    }
+
+    .vp-progress-ring {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        display: grid;
+        place-items: center;
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 255, 255, 0.85);
+    }
+
+    .vp-progress-ring svg {
+        position: absolute;
+        inset: 0;
+        transform: rotate(-90deg);
+        fill: none;
+        stroke-width: 3;
+    }
+
+    .vp-ring-track {
+        stroke: rgba(255, 255, 255, 0.2);
+    }
+
+    .vp-ring-fill {
+        stroke: rgba(255, 255, 255, 0.85);
+        transition: stroke-dasharray 0.5s linear;
+    }
+
+    .vp-dots span {
+        animation: vp-dot 1.2s infinite;
+    }
+
+    .vp-dots span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .vp-dots span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+
+    @keyframes vp-dot {
+        0%,
+        60%,
+        100% {
+            opacity: 0.2;
+        }
+        30% {
+            opacity: 1;
+        }
     }
 
     @keyframes vp-spin {

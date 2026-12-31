@@ -342,7 +342,9 @@ func setupRouter(h *handlers.Handlers) *mux.Router {
 	api.HandleFunc("/playlists", h.ListPlaylists).Methods("GET")
 	api.HandleFunc("/playlists/{name}", h.GetPlaylist).Methods("GET")
 	api.HandleFunc("/stream/{path:.*}", h.StreamVideo).Methods("GET", "HEAD")
+	api.HandleFunc("/playback-debug", h.ReportPlayback).Methods("GET")
 	api.HandleFunc("/stream-info/{path:.*}", h.GetStreamInfo).Methods("GET")
+	api.HandleFunc("/stream-progress/{path:.*}", h.GetStreamProgress).Methods("GET")
 
 	// HLS streaming routes (for videos requiring transcoding; served via hls.js on the frontend)
 	api.HandleFunc("/hls/session", h.CreateHLSSession).Methods("POST")

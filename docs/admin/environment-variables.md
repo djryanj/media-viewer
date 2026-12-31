@@ -44,6 +44,7 @@ Complete reference for all environment variables supported by Media Viewer.
 | `LOG_LEVEL`                   | `info`         | Log verbosity (debug/info/warn/error)                               |
 | `LOG_STATIC_FILES`            | `false`        | Log static file requests                                            |
 | `LOG_HEALTH_CHECKS`           | `true`         | Log health check requests                                           |
+| `PLAYBACK_DEBUG`              | `false`        | Tools for investigating playback problems                           |
 | `SLOW_QUERY_THRESHOLD_MS`     | `100`          | Threshold (ms) for logging slow database queries                    |
 
 ## Paths
@@ -657,6 +658,23 @@ LOG_HEALTH_CHECKS=true
 
 - Default: `true`
 - Set to `false` to reduce log noise from monitoring
+
+### PLAYBACK_DEBUG
+
+Tools for investigating stuttering or freezing video. Leave it off in normal use.
+
+```bash
+PLAYBACK_DEBUG=true
+PLAYBACK_DEBUG_THROTTLE_MBPS=6
+PLAYBACK_DEBUG_LATENCY_MS=150
+```
+
+- Default: `false`
+- The video player shows its position, speed, frames per second, dropped frames and buffered time, and sends them to the server log about once a second
+- Each stream request logs the byte range it asked for
+- `PLAYBACK_DEBUG_THROTTLE_MBPS` limits direct stream responses to that many megabytes per second, shared between them, to imitate a slow path to the media
+- `PLAYBACK_DEBUG_LATENCY_MS` delays the start of each of those responses
+- The last two do nothing unless `PLAYBACK_DEBUG` is `true`
 
 ### SLOW_QUERY_THRESHOLD_MS
 

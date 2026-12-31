@@ -25,6 +25,8 @@ type Handlers struct {
 	autoTagger AutoTagRunner
 	mediaDir   string
 	cacheDir   string
+	// playbackDebug turns on the tools for investigating playback problems
+	playbackDebug bool
 }
 
 // New creates a new Handlers instance with the given dependencies.
@@ -37,5 +39,7 @@ func New(db *database.Database, idx *indexer.Indexer, trans *transcoder.Transcod
 		autoTagger: autoTagger,
 		mediaDir:   config.MediaDir,
 		cacheDir:   config.CacheDir,
+
+		playbackDebug: config.PlaybackDebug,
 	}
 }
