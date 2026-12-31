@@ -13,8 +13,9 @@ import (
 	"media-viewer/internal/transcoder"
 )
 
-// A file that needs repackaging but cannot be repackaged still plays.
-func TestStreamVideo_ServesOriginalWhenRemuxFails(t *testing.T) {
+// The direct URL serves the original whatever its layout: the player asks for
+// the segmented stream instead, and preloading must not start any work.
+func TestStreamVideo_ServesBadlyInterleavedOriginal(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration test")
 	}
@@ -23,17 +24,18 @@ func TestStreamVideo_ServesOriginalWhenRemuxFails(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Stand-ins that report a badly interleaved file and then fail to copy it.
+	// Stand-ins that report a badly interleaved file and record any copying.
 	bin := t.TempDir()
+	ran := filepath.Join(bin, "ran")
 	scripts := map[string]string{
 		"ffprobe": `#!/bin/sh
 case "$*" in
 *v:0*) echo "30.0,100000" ;;
 *a:0*) echo "30.0,1" ;;
-*) echo '{"streams":[{"codec_name":"h264","width":640,"height":360}],"format":{"duration":"60.0","bit_rate":"1000"}}' ;;
+*) echo '{"streams":[{"codec_name":"h264","width":640,"height":360}],"format":{"duration":"60.0"}}' ;;
 esac
 `,
-		"ffmpeg": "#!/bin/sh\nexit 1\n",
+		"ffmpeg": "#!/bin/sh\ntouch " + ran + "\nexit 1\n",
 	}
 	for name, script := range scripts {
 		if err := os.WriteFile(filepath.Join(bin, name), []byte(script), 0o700); err != nil { //nolint:gosec // must be executable
@@ -52,26 +54,8 @@ esac
 	if w.Code != http.StatusOK || w.Body.String() != "original" {
 		t.Errorf("status %d, body %q; want 200 and the original", w.Code, w.Body.String())
 	}
-}
-
-func TestGetStreamProgress(t *testing.T) {
-	mediaDir := t.TempDir()
-	h := &Handlers{mediaDir: mediaDir, transcoder: transcoder.New(t.TempDir(), "", true, "none")}
-
-	for path, want := range map[string]struct {
-		status int
-		body   string
-	}{
-		"a.mp4":            {http.StatusOK, `{"percent":0}`},
-		"../../etc/passwd": {http.StatusBadRequest, "Invalid path"},
-	} {
-		req := mux.SetURLVars(httptest.NewRequest(http.MethodGet, "/api/stream-progress/x", http.NoBody), map[string]string{"path": path})
-		w := httptest.NewRecorder()
-		h.GetStreamProgress(w, req)
-
-		if got := strings.TrimSpace(w.Body.String()); w.Code != want.status || got != want.body {
-			t.Errorf("%s: status %d, body %q; want %d, %q", path, w.Code, got, want.status, want.body)
-		}
+	if _, err := os.Stat(ran); err == nil {
+		t.Error("ffmpeg was run")
 	}
 }
 

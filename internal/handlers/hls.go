@@ -178,5 +178,5 @@ func (h *Handlers) GetHLSSegment(w http.ResponseWriter, r *http.Request) {
 	// Segments are immutable once written; allow aggressive caching.
 	w.Header().Set("Content-Type", "video/mp2t")
 	w.Header().Set("Cache-Control", "max-age=31536000, immutable")
-	http.ServeFile(w, r, segPath)
+	http.ServeFile(h.debugStream(w, r), r, segPath)
 }

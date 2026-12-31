@@ -246,7 +246,8 @@ func (t *Transcoder) GetVideoInfo(ctx context.Context, filePath string) (*VideoI
 	// Check if transcoding is needed
 	ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(filePath), "."))
 	info.NeedsTranscode = !compatibleCodecs[info.Codec] || !compatibleContainers[ext]
-	info.NeedsRemux = t.enabled && !info.NeedsTranscode && ext == containerMP4 &&
+	// The segmented stream carries the video unchanged, which it can for H.264.
+	info.NeedsRemux = t.enabled && info.Codec == codecH264 && ext == containerMP4 &&
 		t.badlyInterleaved(ctx, filePath, info.Duration)
 
 	return info, nil
@@ -345,8 +346,8 @@ func (t *Transcoder) GetOrStartTranscodeAndWait(ctx context.Context, filePath st
 	}
 
 	// Generate cache key and path
-	key := cacheKey(filePath, targetWidth, info)
-	cachePath := filepath.Join(t.cacheDir, key)
+	cacheKey := fmt.Sprintf("%s_w%d.mp4", filepath.Base(filePath), targetWidth)
+	cachePath := filepath.Join(t.cacheDir, cacheKey)
 
 	// Check if already fully cached and valid
 	if cachedFile, err := t.getCachedFile(filePath, cachePath); err == nil {
@@ -356,7 +357,7 @@ func (t *Transcoder) GetOrStartTranscodeAndWait(ctx context.Context, filePath st
 	}
 
 	// Not cached - start transcoding in background if not already running
-	cacheLock := t.getCacheLock(key)
+	cacheLock := t.getCacheLock(cacheKey)
 	alreadyTranscoding := !cacheLock.TryLock()
 
 	if !alreadyTranscoding {
@@ -1133,13 +1134,8 @@ func (t *Transcoder) buildFFmpegArgsWithOptions(inputPath, outputPath string, ta
 		args = t.addEncoderArgs(args, targetWidth, info, needsScaling, forceCPU)
 	}
 
-	if info.NeedsRemux && !needsReencode && !needsScaling {
-		// The browser already plays this audio: only the layout is wrong.
-		args = append(args, "-c:a", "copy")
-	} else {
-		// Re-encode audio to AAC for web compatibility
-		args = append(args, "-c:a", "aac", "-b:a", "128k")
-	}
+	// Always re-encode audio to AAC for web compatibility
+	args = append(args, "-c:a", "aac", "-b:a", "128k")
 
 	// MP4 muxer configuration depends on output type
 	if outputPath != "-" {

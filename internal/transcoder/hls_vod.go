@@ -14,25 +14,62 @@ import (
 type hlsRun struct {
 	lite      bool
 	segmented bool
-	start     int // index of the first segment to write
+	copyVideo bool
+	start     int     // index of the first segment to write
+	from      float64 // the time that segment starts at, in seconds
 }
 
-// hlsSegmentCount is the number of segments a video of this length is cut into.
-// A sliver at the end, shorter than a tenth of a second, gets no segment.
+// hlsSegmentCount is the number of segments a re-encoded video of this length is
+// cut into. A sliver at the end, shorter than a tenth of a second, gets none.
 func hlsSegmentCount(duration float64) int {
 	return max(1, int(math.Ceil((duration-0.1)/hlsSegmentDuration)))
 }
 
-// vodPlaylist lists every segment of a re-encoded video before any exists, so
-// the player knows the full length and can seek anywhere in it. Keyframes are
-// forced at each boundary, which makes the durations predictable.
-func vodPlaylist(duration float64) []byte {
+// evenStarts is where the segments of a re-encoded video begin: keyframes are
+// forced there.
+func evenStarts(duration float64) []float64 {
+	starts := make([]float64, hlsSegmentCount(duration))
+	for i := range starts {
+		starts[i] = float64(i * hlsSegmentDuration)
+	}
+	return starts
+}
+
+// keyframeStarts is where the segments of a copied video begin: it can only be
+// cut at the keyframes it already has.
+func keyframeStarts(path string, duration float64) ([]float64, error) {
+	times, err := keyframeTimes(path)
+	if err != nil {
+		return nil, err
+	}
+	starts := slices.DeleteFunc(times, func(t float64) bool { return t >= duration-0.1 })
+	if len(starts) == 0 {
+		return nil, fmt.Errorf("no keyframes in %s", path)
+	}
+	return starts, nil
+}
+
+// vodPlaylist lists every segment of a video before any exists, so the player
+// knows the full length and can seek anywhere in it.
+func vodPlaylist(starts []float64, duration float64) []byte {
+	lengths := make([]float64, len(starts))
+	longest := 0.0
+	for i := range starts {
+		begin, end := starts[i], duration
+		if i == 0 {
+			begin = 0 // the first segment holds whatever precedes the keyframe
+		}
+		if i+1 < len(starts) {
+			end = starts[i+1]
+		}
+		lengths[i] = end - begin
+		longest = max(longest, lengths[i])
+	}
+
 	var b strings.Builder
-	fmt.Fprintf(&b, "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:%d\n", hlsSegmentDuration)
+	fmt.Fprintf(&b, "#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-TARGETDURATION:%.0f\n", max(1, math.Round(longest)))
 	b.WriteString("#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXT-X-INDEPENDENT-SEGMENTS\n")
-	count := hlsSegmentCount(duration)
-	for i := range count {
-		length := min(float64(hlsSegmentDuration), duration-float64(i*hlsSegmentDuration))
+	for i, length := range lengths {
 		fmt.Fprintf(&b, "#EXTINF:%.6f,\nseg%d.ts\n", length, i)
 	}
 	b.WriteString("#EXT-X-ENDLIST\n")
@@ -73,7 +110,7 @@ func (t *Transcoder) ensureHLSEncoder(s *HLSSession, index int) error {
 	if _, err := os.Stat(s.SegmentPath(index)); err == nil {
 		return nil
 	}
-	if index >= hlsSegmentCount(s.info.Duration) {
+	if index >= len(s.starts) {
 		return fmt.Errorf("segment %d is past the end of the video", index)
 	}
 
@@ -121,7 +158,7 @@ func (t *Transcoder) ensureHLSEncoder(s *HLSSession, index int) error {
 }
 
 // StopHLSSession stops a session's encoder when the player is done with it.
-// Stream-copy sessions are left to finish: they are quick, and cannot resume.
+// Growing stream-copy sessions are left to finish: they are quick, and cannot resume.
 func (t *Transcoder) StopHLSSession(sessionID string) {
 	if s := t.GetHLSSession(sessionID); s != nil && s.Segmented {
 		s.restartMu.Lock()

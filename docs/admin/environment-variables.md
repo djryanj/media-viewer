@@ -672,7 +672,7 @@ PLAYBACK_DEBUG_LATENCY_MS=150
 - Default: `false`
 - The video player shows its position, speed, frames per second, dropped frames and buffered time, and sends them to the server log about once a second
 - Each stream request logs the byte range it asked for
-- `PLAYBACK_DEBUG_THROTTLE_MBPS` limits direct stream responses to that many megabytes per second, shared between them, to imitate a slow path to the media
+- `PLAYBACK_DEBUG_THROTTLE_MBPS` limits video responses (direct streams and stream segments) to that many megabytes per second, shared between them, to imitate a slow path to the media
 - `PLAYBACK_DEBUG_LATENCY_MS` delays the start of each of those responses
 - The last two do nothing unless `PLAYBACK_DEBUG` is `true`
 

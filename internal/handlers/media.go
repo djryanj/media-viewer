@@ -662,7 +662,7 @@ func (h *Handlers) StreamVideo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !info.NeedsTranscode && !info.NeedsRemux && (targetWidth == 0 || targetWidth >= info.Width) {
+	if !info.NeedsTranscode && (targetWidth == 0 || targetWidth >= info.Width) {
 		logging.Debug("StreamVideo: Using ServeFile for %s (no transcode needed)", fullPath)
 		http.ServeFile(h.debugStream(w, r), r, fullPath)
 		return
@@ -678,12 +678,6 @@ func (h *Handlers) StreamVideo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	cachePath, err := h.transcoder.GetOrStartTranscodeAndWait(ctx, fullPath, targetWidth, info)
-	if err != nil && info.NeedsRemux && ctx.Err() == nil {
-		// The original is playable, just badly laid out.
-		logging.Warn("Failed to repackage %s, serving the original: %v", filePath, err)
-		http.ServeFile(h.debugStream(w, r), r, fullPath)
-		return
-	}
 	if err != nil {
 		logging.Error("Failed to prepare transcode %s: %v", filePath, err)
 		http.Error(w, "Failed to prepare video", http.StatusInternalServerError)
@@ -915,23 +909,4 @@ func (h *Handlers) ListFilePaths(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	writeJSON(w, response)
-}
-
-// GetStreamProgress reports how far the server has got repackaging a video
-func (h *Handlers) GetStreamProgress(w http.ResponseWriter, r *http.Request) {
-	filePath, ok := decodePath(w, r)
-	if !ok {
-		return
-	}
-
-	fullPath := pathForFS(h.mediaDir, filePath)
-	absPath, err := filepath.Abs(fullPath)
-	if err != nil || !isSubPath(h.mediaDir, absPath) {
-		http.Error(w, "Invalid path", http.StatusBadRequest)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, map[string]int{"percent": h.transcoder.RemuxProgress(fullPath)})
 }

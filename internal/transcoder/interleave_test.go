@@ -69,66 +69,33 @@ func TestGetVideoInfo_NeedsRemux(t *testing.T) {
 	}
 }
 
-func TestRemuxToCache(t *testing.T) {
-	ctx := context.Background()
-	trans := New(t.TempDir(), "", true, "none")
-
-	remux := func() string {
-		path := filepath.Join(t.TempDir(), "same-name.mp4")
-		createInterleaveVideo(ctx, t, path, true)
-		info, err := trans.GetVideoInfo(ctx, path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		cached, err := trans.GetOrStartTranscodeAndWait(ctx, path, 0, info)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return cached
+// Only H.264 can be carried unchanged in the segmented stream.
+func TestGetVideoInfo_NeedsRemuxOnlyForH264(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test")
+	}
+	bin := t.TempDir()
+	script := `#!/bin/sh
+case "$*" in
+*v:0*) echo "30.0,100000" ;;
+*a:0*) echo "30.0,1" ;;
+*) echo '{"streams":[{"codec_name":"vp9","width":640,"height":360}],"format":{"duration":"60.0"}}' ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(bin, "ffprobe"), []byte(script), 0o700); err != nil { //nolint:gosec // must be executable
+		t.Fatal(err)
+	}
+	patchPATH(t, bin)
+	path := filepath.Join(t.TempDir(), "a.mp4")
+	if err := os.WriteFile(path, []byte("data"), 0o600); err != nil {
+		t.Fatal(err)
 	}
 
-	first, second := remux(), remux()
-	if first == second {
-		t.Error("files with the same name share a cache entry")
-	}
-	info, err := trans.GetVideoInfo(ctx, first)
+	info, err := New(t.TempDir(), "", true, "none").GetVideoInfo(context.Background(), path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if info.NeedsRemux {
-		t.Error("the repackaged file is still badly interleaved")
+		t.Error("NeedsRemux set for a VP9 file")
 	}
-}
-
-func TestRemuxProgress(t *testing.T) {
-	trans := New(t.TempDir(), "", true, "none")
-	source := filepath.Join(t.TempDir(), "a.mp4")
-	if err := os.WriteFile(source, make([]byte, 1000), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	cached := filepath.Join(trans.cacheDir, cacheKey(source, 0, &VideoInfo{NeedsRemux: true}))
-
-	check := func(when string, want int) {
-		t.Helper()
-		if got := trans.RemuxProgress(source); got != want {
-			t.Errorf("%s: progress = %d, want %d", when, got, want)
-		}
-	}
-	write := func(path string, size int) {
-		t.Helper()
-		if err := os.WriteFile(path, make([]byte, size), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-
-	check("not started", 0)
-	write(cached+".tmp", 250)
-	check("a quarter written", 25)
-	// Moving the index to the front takes a while after the data is written.
-	write(cached+".tmp", 1010)
-	check("finishing", 99)
-	if err := os.Rename(cached+".tmp", cached); err != nil {
-		t.Fatal(err)
-	}
-	check("done", 100)
 }
