@@ -59,6 +59,28 @@
     /** What the server is doing that the viewer is waiting on, if anything. */
     let serverWork = $state<'' | 'Transcoding video' | 'Preparing video'>('');
 
+    // ── Waiting on a stream the server is producing ───────────────────────────
+    /** What the server does to make the current source; '' when it is the file itself. */
+    let sourceWork: typeof serverWork = '';
+    let waitTimer: ReturnType<typeof setTimeout> | undefined;
+
+    /** A seek or stall: show the spinner unless data turns up at once. */
+    function onAwaitingData() {
+        if (!sourceWork) return;
+        clearTimeout(waitTimer);
+        waitTimer = setTimeout(() => {
+            if (!videoEl || videoEl.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+            loading = true;
+            serverWork = sourceWork;
+        }, 300);
+    }
+
+    function onDataReady() {
+        clearTimeout(waitTimer);
+        loading = false;
+        serverWork = '';
+    }
+
     // ── Volume (persisted) ────────────────────────────────────────────────────
     let volume = $state(loadVolume());
     let muted = $state(loadMuted());
@@ -249,6 +271,8 @@
     }
 
     function cleanupPrev() {
+        clearTimeout(waitTimer);
+        sourceWork = '';
         if (hlsEndedListener && videoEl) {
             videoEl.removeEventListener('ended', hlsEndedListener);
             hlsEndedListener = null;
@@ -308,14 +332,17 @@
         if (info?.needsTranscode || info?.needsRemux || liteSource) {
             serverWork =
                 info?.needsTranscode || liteSource ? 'Transcoding video' : 'Preparing video';
+            const work = serverWork;
             // hls.js is ~590 kB; load it only when a transcoded stream is needed.
             const { default: HlsLib } = await import('hls.js');
             if (stale() || !videoEl) return;
             if (HlsLib.isSupported()) {
+                sourceWork = work;
                 await loadViaHls(HlsLib, p, id);
                 return;
             }
             if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+                sourceWork = work;
                 await loadViaNativeHls(p, id);
                 return;
             }
@@ -393,6 +420,7 @@
 
     function loadDirect(p: string, id: number) {
         if (id !== loadId || !videoEl) return;
+        sourceWork = '';
         startElement(`/api/stream/${encPath(p)}`);
     }
 
@@ -780,6 +808,11 @@
         playsinline
         preload="metadata"
         onplay={onPlay}
+        onwaiting={onAwaitingData}
+        onseeking={onAwaitingData}
+        onseeked={onDataReady}
+        onplaying={onDataReady}
+        oncanplay={onDataReady}
         onpause={onPause}
         ontimeupdate={onTimeUpdate}
         onloadeddata={() => (pending = null)}

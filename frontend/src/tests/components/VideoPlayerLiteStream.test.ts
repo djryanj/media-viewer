@@ -292,6 +292,63 @@ describe('VideoPlayer — repackaged files', () => {
     });
 });
 
+describe('VideoPlayer — waiting after a seek', () => {
+    const REMUX = { bitRate: 5_000_000, needsTranscode: false, needsRemux: true };
+    const spinner = () => document.querySelector('.vp-loading');
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 450));
+
+    /** Renders, and gets past the initial load. */
+    async function playing(info: object) {
+        stubServer(info);
+        const { video } = await renderPlayer();
+        await fireEvent(video, new Event('play'));
+        expect(spinner()).toBeNull();
+        return video;
+    }
+
+    it.each(['seeking', 'waiting'])('shows the spinner on a slow %s', async (event) => {
+        const video = await playing(REMUX);
+        await fireEvent(video, new Event(event));
+
+        expect(await screen.findByText('Preparing video')).toBeTruthy();
+    });
+
+    it.each(['seeked', 'playing', 'canplay'])('takes it away on %s', async (event) => {
+        const video = await playing(REMUX);
+        await fireEvent(video, new Event('waiting'));
+        await screen.findByText('Preparing video');
+        await fireEvent(video, new Event(event));
+
+        expect(spinner()).toBeNull();
+    });
+
+    it('does not flash it for a quick seek', async () => {
+        const video = await playing(REMUX);
+        await fireEvent(video, new Event('seeking'));
+        await fireEvent(video, new Event('seeked'));
+        await pause();
+
+        expect(spinner()).toBeNull();
+    });
+
+    it('says transcoding when the server is re-encoding', async () => {
+        const video = await playing({ bitRate: 1_000_000, needsTranscode: true });
+        await fireEvent(video, new Event('waiting'));
+
+        expect(await screen.findByText('Transcoding video')).toBeTruthy();
+    });
+
+    it('leaves a file played directly alone', async () => {
+        stubServer({ bitRate: 5_000_000, needsTranscode: false });
+        const { video } = await renderPlayer();
+        await fireEvent(video, new Event('play'));
+        await fireEvent(video, new Event('waiting'));
+        await pause();
+
+        expect(spinner()).toBeNull();
+    });
+});
+
 describe('VideoPlayer — playback debugging', () => {
     const reports = () => calls.filter((c) => c.url.startsWith('/api/playback-debug?'));
     const PLAIN = { bitRate: 5_000_000, needsTranscode: false };
