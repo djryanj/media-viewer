@@ -96,3 +96,75 @@ func TestRemuxHLSSession_SeekingAheadMatchesPlayingThrough(t *testing.T) {
 		t.Errorf("segment is %d bytes after seeking, %d playing through", len(sought), len(through))
 	}
 }
+
+// A copy left to run flat out floods slow cache storage and stalls everything
+// reading from it, so it is paced at a data rate comfortably above what the
+// player can ask of this stream.
+func TestBuildHLSFFmpegArgs_PacesCopies(t *testing.T) {
+	trans := New(t.TempDir(), "", true, "none")
+	src := filepath.Join(t.TempDir(), "a.mp4")
+	if err := os.WriteFile(src, []byte("data"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for bitRate, want := range map[int64]string{
+		9_600_000:   "6.25",
+		1_000_000:   "20", // no point going faster
+		100_000_000: "2",  // never so slow that playback could catch up
+		0:           "10", // unknown
+	} {
+		info := VideoInfo{Codec: "h264", Width: 640, Height: 360, Duration: 60, BitRate: bitRate}
+		args, err := trans.buildHLSFFmpegArgs(src, t.TempDir(), 0, &info, false, false, hlsRun{segmented: true, copyVideo: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Join(args, " "); !strings.Contains(got, "-readrate "+want+" -i ") {
+			t.Errorf("bit rate %d: want -readrate %s before the input: %s", bitRate, want, got)
+		}
+	}
+
+	args, err := trans.buildHLSFFmpegArgs(src, t.TempDir(), 0, &h264Info, true, false, hlsRun{segmented: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(strings.Join(args, " "), "-readrate") {
+		t.Error("re-encoding is paced by the encoder, not by -readrate")
+	}
+}
+
+// A paced copy takes a while to get anywhere, so a seek further off than a few
+// seconds' work starts again from there.
+func TestRemuxHLSSession_RestartsForASeekItWouldBeSlowToReach(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration test")
+	}
+	ctx := context.Background()
+	src := filepath.Join(t.TempDir(), "video.mp4")
+	createInterleaveVideo(ctx, t, src, true) // before ffmpeg is mocked
+
+	binDir := t.TempDir()
+	argsLog := filepath.Join(binDir, "args.log")
+	writeSeekableMockFFMpeg(t, binDir, argsLog)
+	patchPATH(t, binDir)
+	trans := New(t.TempDir(), "", true, "none")
+	t.Cleanup(trans.Cleanup)
+
+	// Paced at 2x, three seconds' work is six of the one-second segments.
+	info := VideoInfo{Codec: "h264", Width: 640, Height: 360, Duration: 60, BitRate: 100_000_000, NeedsRemux: true}
+	s, err := trans.GetOrCreateHLSSession(ctx, src, 0, &info)
+	if err != nil {
+		t.Fatal(err)
+	}
+	segment(t, s, 2)
+
+	if err := s.ensure(7); err != nil {
+		t.Fatal(err)
+	}
+	if runs := ffmpegRuns(t, argsLog); len(runs) != 1 {
+		t.Fatalf("a segment nearly due restarted the copy: %d runs", len(runs))
+	}
+	segment(t, s, 12)
+	if runs := ffmpegRuns(t, argsLog); len(runs) != 2 || !strings.Contains(runs[1], "-start_number 12") {
+		t.Errorf("want a restart at segment 12, got %v", runs)
+	}
+}

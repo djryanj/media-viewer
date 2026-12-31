@@ -573,6 +573,9 @@ func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidt
 	if run.start > 0 {
 		args = append(args, "-ss", strconv.FormatFloat(seek, 'f', -1, 64))
 	}
+	if run.copyVideo {
+		args = append(args, "-readrate", strconv.FormatFloat(copyRate(info.BitRate), 'f', -1, 64))
+	}
 	args = append(args, "-i", cleanInput)
 
 	needsScaling := targetWidth > 0 && targetWidth < info.Width

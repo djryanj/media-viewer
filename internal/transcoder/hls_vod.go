@@ -76,6 +76,39 @@ func vodPlaylist(starts []float64, duration float64) []byte {
 	return []byte(b.String())
 }
 
+// Pacing of stream copies. A copy left to run flat out writes hundreds of
+// megabytes at once, which can stall slow cache storage for everything reading
+// from it.
+const (
+	// The player uses this stream up to 40 Mbit/s of playback (see the
+	// lighter stream), so this keeps comfortably ahead of it.
+	copyBitsPerSecond = 60_000_000
+	// Bounds on the multiple of playback speed, and the value when the file's
+	// bit rate is unknown.
+	minCopyRate, maxCopyRate, unknownCopyRate = 2, 20, 10
+	// seekWaitSeconds is how long a seek ahead may wait for a running copy to
+	// arrive before it is quicker to start again from there.
+	seekWaitSeconds = 3
+)
+
+// copyRate is how fast to copy a video, as a multiple of its playback speed.
+func copyRate(bitRate int64) float64 {
+	if bitRate <= 0 {
+		return unknownCopyRate
+	}
+	return min(maxCopyRate, max(minCopyRate, copyBitsPerSecond/float64(bitRate)))
+}
+
+// reaches reports whether the running encoder, about to write segment
+// s.nextSeg, will get to segment index soon enough to be worth waiting for.
+func (s *HLSSession) reaches(index int) bool {
+	if s.copyVideo {
+		from := s.starts[min(s.nextSeg, len(s.starts)-1)]
+		return s.starts[index]-from <= seekWaitSeconds*copyRate(s.info.BitRate)
+	}
+	return index <= s.nextSeg+hlsRestartDistance
+}
+
 // liteWidth is the width that brings the short side down to 720, or 0 if the
 // video is already that small.
 func liteWidth(info *VideoInfo) int {
@@ -123,7 +156,7 @@ func (t *Transcoder) ensureHLSEncoder(s *HLSSession, index int) error {
 		}
 		s.nextSeg++
 	}
-	covered := index >= s.runStart && index <= s.nextSeg+hlsRestartDistance
+	covered := index >= s.runStart && s.reaches(index)
 	// A failed run is not retried; WaitForSegment reports its error.
 	wait := (running && covered) || (!running && s.err != nil)
 	s.mu.Unlock()

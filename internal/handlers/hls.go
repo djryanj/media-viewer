@@ -164,7 +164,9 @@ func (h *Handlers) GetHLSSegment(w http.ResponseWriter, r *http.Request) {
 	}
 	session.Touch()
 
+	asked := time.Now()
 	segPath, err := session.WaitForSegment(ctx, index, 60*time.Second)
+	ready := time.Since(asked)
 	if err != nil {
 		if errors.Is(err, ctx.Err()) {
 			// Client disconnected or server shutting down — no response needed.
@@ -178,5 +180,12 @@ func (h *Handlers) GetHLSSegment(w http.ResponseWriter, r *http.Request) {
 	// Segments are immutable once written; allow aggressive caching.
 	w.Header().Set("Content-Type", "video/mp2t")
 	w.Header().Set("Cache-Control", "max-age=31536000, immutable")
-	http.ServeFile(h.debugStream(w, r), r, segPath)
+	out := h.debugStream(w, r)
+	sending := time.Now()
+	http.ServeFile(out, r, segPath)
+	if h.playbackDebug {
+		// Tells a segment that was slow to appear from one slow to send.
+		logging.Info("Segment %d: ready after %d ms, sent in %d ms",
+			index, ready.Milliseconds(), time.Since(sending).Milliseconds())
+	}
 }

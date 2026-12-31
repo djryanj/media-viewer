@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- fix(transcoding): H.264 MP4s whose audio and video are stored far apart are repackaged into a segmented stream as you watch, without re-encoding the video, so they no longer freeze when you seek. ([#776](https://github.com/djryanj/media-viewer/issues/776))
+- fix(transcoding): H.264 MP4s whose audio and video are stored far apart are repackaged into a segmented stream as you watch, without re-encoding the video, so they no longer freeze when you seek. The copy is paced so that it does not flood slow cache storage. ([#776](https://github.com/djryanj/media-viewer/issues/776))
 - fix(transcoding): NVENC transcodes are cut into 2 s segments as intended, and 29.97 fps sources no longer get broken timestamps in the NVIDIA image. ([#773](https://github.com/djryanj/media-viewer/issues/773))
 - fix(ui): sped-up transcoded video buffers further ahead, so a slow segment is less likely to cause a skip. ([#773](https://github.com/djryanj/media-viewer/issues/773))
 - fix(ui): the lightbox releases videos and images preloaded for items you have moved away from. ([#773](https://github.com/djryanj/media-viewer/issues/773))
