@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - fix(transcoding): NVENC transcodes are cut into 2 s segments as intended, and 29.97 fps sources no longer get broken timestamps in the NVIDIA image. ([#773](https://github.com/djryanj/media-viewer/issues/773))
 - fix(ui): sped-up transcoded video buffers further ahead, so a slow segment is less likely to cause a skip. ([#773](https://github.com/djryanj/media-viewer/issues/773))
 - fix(ui): the lightbox releases videos and images preloaded for items you have moved away from. ([#773](https://github.com/djryanj/media-viewer/issues/773))
+- fix(indexer): walk and indexing progress logs report the current rate, with the average labelled beside it, instead of only an average that reads as the current speed. ([#775](https://github.com/djryanj/media-viewer/issues/775))
 
 ## [0.22.0] - 12-29-2026
 

@@ -754,6 +754,7 @@ func (idx *Indexer) resetCounters(startTime time.Time) {
 type indexResult struct {
 	totalFiles   int64
 	totalFolders int64
+	rate         rateMeter
 }
 
 // walkAndIndex walks the media directory and indexes files in batches (sequential mode).
@@ -844,13 +845,9 @@ func (idx *Indexer) processPath(
 
 		// Log progress every 500 items (every batch) with throughput.
 		total := result.totalFiles + result.totalFolders
-		elapsed := time.Since(startTime)
-		itemsPerSecond := 0.0
-		if elapsed.Seconds() > 0 {
-			itemsPerSecond = float64(total) / elapsed.Seconds()
-		}
-		logging.Info("Indexing progress: %d files, %d folders (%.0f items/s)",
-			result.totalFiles, result.totalFolders, itemsPerSecond)
+		current, average := result.rate.sample(total, startTime, time.Now())
+		logging.Info("Indexing progress: %d files, %d folders (%.0f items/s now, %.0f items/s average)",
+			result.totalFiles, result.totalFolders, current, average)
 	}
 
 	return nil
