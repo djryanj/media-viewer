@@ -269,6 +269,7 @@ func TestRawConfigDefaults(t *testing.T) {
 		"GPU_ACCEL", "PORT", "METRICS_PORT", "INDEX_INTERVAL",
 		"THUMBNAIL_INTERVAL", "POLL_INTERVAL", "SESSION_DURATION",
 		"SESSION_CLEANUP_INTERVAL", "LOG_STATIC_FILES", "LOG_HEALTH_CHECKS",
+		"PLAYBACK_DEBUG",
 		"METRICS_ENABLED", "DB_MMAP_DISABLED", "WEBAUTHN_RP_ID",
 		"WEBAUTHN_RP_DISPLAY_NAME", "WEBAUTHN_RP_ORIGINS",
 	}
@@ -1380,5 +1381,14 @@ func TestLoadConfigDirectoryError(t *testing.T) {
 	_, err := LoadConfig()
 	if err == nil {
 		t.Error("expected LoadConfig to return error for read-only database dir")
+	}
+}
+
+func TestLoadRawConfig_PlaybackDebug(t *testing.T) {
+	for value, want := range map[string]bool{"": false, "false": false, "true": true} {
+		t.Setenv("PLAYBACK_DEBUG", value)
+		if got := loadRawConfig().playbackDebug; got != want {
+			t.Errorf("PLAYBACK_DEBUG=%q: playbackDebug = %v, want %v", value, got, want)
+		}
 	}
 }

@@ -68,6 +68,8 @@ type HLSSession struct {
 	// encoder can be stopped and restarted at any segment.
 	Segmented bool
 	info      VideoInfo
+	copyVideo bool                  // repackaged: the video is not re-encoded
+	starts    []float64             // where each segment of a segmented session begins
 	ensure    func(index int) error // nil unless Segmented
 
 	restartMu sync.Mutex // serializes encoder restarts
@@ -312,7 +314,18 @@ func (t *Transcoder) getOrCreateHLSSession(sourcePath string, targetWidth int, i
 	}
 
 	needsScaling := targetWidth > 0 && targetWidth < info.Width
-	segmented := info.Duration > 0 && (lite || needsScaling || !compatibleCodecs[info.Codec])
+	copyVideo := info.NeedsRemux && !lite && !needsScaling
+	segmented := info.Duration > 0 && (copyVideo || lite || needsScaling || !compatibleCodecs[info.Codec])
+	var starts []float64
+	switch {
+	case copyVideo:
+		if starts, err = keyframeStarts(sourcePath, info.Duration); err != nil {
+			t.hlsSessionsMu.Unlock()
+			return nil, fmt.Errorf("failed to index video: %w", err)
+		}
+	case segmented:
+		starts = evenStarts(info.Duration)
+	}
 	if segmented {
 		// Segments left by an earlier server run would look like this run's.
 		_ = os.RemoveAll(sessionDir)
@@ -334,9 +347,11 @@ func (t *Transcoder) getOrCreateHLSSession(sourcePath string, targetWidth int, i
 		Lite:        lite,
 		Segmented:   segmented,
 		info:        *info,
+		copyVideo:   copyVideo,
+		starts:      starts,
 	}
 	if segmented {
-		if err := os.WriteFile(session.PlaylistPath(), vodPlaylist(info.Duration), 0o600); err != nil {
+		if err := os.WriteFile(session.PlaylistPath(), vodPlaylist(starts, info.Duration), 0o600); err != nil {
 			t.hlsSessionsMu.Unlock()
 			return nil, fmt.Errorf("failed to write HLS playlist: %w", err)
 		}
@@ -378,7 +393,10 @@ func (t *Transcoder) startHLSTranscode(session *HLSSession, info *VideoInfo) err
 
 	session.mu.Lock()
 	done, generation := session.done, session.generation
-	run := hlsRun{lite: session.Lite, segmented: session.Segmented, start: session.runStart}
+	run := hlsRun{lite: session.Lite, segmented: session.Segmented, copyVideo: session.copyVideo, start: session.runStart}
+	if session.Segmented {
+		run.from = session.starts[run.start]
+	}
 	session.mu.Unlock()
 
 	args, err := t.buildHLSFFmpegArgs(session.SourcePath, session.SessionDir, session.TargetWidth, info, needsReencode, false, run)
@@ -543,8 +561,20 @@ func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidt
 		args = append(args, "-init_hw_device", "vaapi=vaapi0:/dev/dri/renderD128", "-filter_hw_device", "vaapi0")
 	}
 
+	// Where this run's first segment belongs on the video's timeline.
+	from := float64(run.start * hlsSegmentDuration)
+	seek := from
+	if run.copyVideo {
+		from = run.from
+		// A copy starts at the keyframe at or before this point: aim just past
+		// the one wanted so that rounding cannot pick the one before.
+		seek = from + 0.001
+	}
 	if run.start > 0 {
-		args = append(args, "-ss", strconv.Itoa(run.start*hlsSegmentDuration))
+		args = append(args, "-ss", strconv.FormatFloat(seek, 'f', -1, 64))
+	}
+	if run.copyVideo {
+		args = append(args, "-readrate", strconv.FormatFloat(copyRate(info.BitRate), 'f', -1, 64))
 	}
 	args = append(args, "-i", cleanInput)
 
@@ -592,15 +622,21 @@ func (t *Transcoder) buildHLSFFmpegArgs(inputPath, sessionDir string, targetWidt
 		// Every run must stamp a segment identically. Left alone, ffmpeg shifts
 		// a run from the start (B-frames give it negative DTS) but not a
 		// restarted one, so all runs are offset clear of zero.
-		args = append(args, "-output_ts_offset", strconv.Itoa(run.start*hlsSegmentDuration+hlsTimestampBase))
+		args = append(args, "-output_ts_offset", strconv.FormatFloat(from+hlsTimestampBase, 'f', -1, 64))
 	}
 	if run.start > 0 {
 		args = append(args, "-start_number", strconv.Itoa(run.start))
 	}
 
+	segmentTime := strconv.Itoa(hlsSegmentDuration)
+	if run.copyVideo {
+		// Cut at every keyframe, which is what the playlist lists.
+		segmentTime = "0.001"
+	}
+
 	args = append(args,
 		"-f", "hls",
-		"-hls_time", fmt.Sprintf("%d", hlsSegmentDuration),
+		"-hls_time", segmentTime,
 		"-hls_segment_type", "mpegts",
 		"-hls_flags", "independent_segments+temp_file",
 		"-hls_list_size", "0",

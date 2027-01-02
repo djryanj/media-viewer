@@ -258,3 +258,121 @@ describe('VideoPlayer — buffer at high speed', () => {
         expect(hls.instances[0].config.maxBufferLength).toBe(60);
     });
 });
+
+describe('VideoPlayer — repackaged files', () => {
+    const BADLY_LAID_OUT = { bitRate: 5_000_000, needsTranscode: false, needsRemux: true };
+
+    it('plays the segmented stream, saying it is preparing the video', async () => {
+        stubServer(BADLY_LAID_OUT);
+        await renderPlayer();
+
+        expect(posts().map((c) => c.body?.quality)).toEqual([undefined]);
+        expect(hls.instances[0].source).toBe('/api/hls/full1/playlist.m3u8');
+        expect(await screen.findByText('Preparing video')).toBeTruthy();
+    });
+
+    it('falls back to the original if the server cannot make one', async () => {
+        stubServer(BADLY_LAID_OUT, { sessions: false });
+        const { video } = await renderPlayer();
+
+        await vi.waitFor(() => expect(video.src).toContain('/api/stream/a.mp4'));
+    });
+
+    it('returns to it after the lighter stream', async () => {
+        stubServer({ ...BADLY_LAID_OUT, bitRate: 20_000_000 });
+        const { video } = await renderPlayer();
+        await choose('5x');
+        await vi.waitFor(() => expect(hls.instances).toHaveLength(2));
+        await watchTo(video, 42);
+        await choose('1x');
+
+        await vi.waitFor(() => expect(hls.instances).toHaveLength(3));
+        expect(posts().map((c) => c.body?.quality)).toEqual([undefined, 'lite', undefined]);
+        expect(hls.instances[2].startPosition).toBe(42);
+    });
+});
+
+describe('VideoPlayer — waiting after a seek', () => {
+    const REMUX = { bitRate: 5_000_000, needsTranscode: false, needsRemux: true };
+    const spinner = () => document.querySelector('.vp-loading');
+    const pause = () => new Promise((resolve) => setTimeout(resolve, 450));
+
+    /** Renders, and gets past the initial load. */
+    async function playing(info: object) {
+        stubServer(info);
+        const { video } = await renderPlayer();
+        await fireEvent(video, new Event('play'));
+        expect(spinner()).toBeNull();
+        return video;
+    }
+
+    it.each(['seeking', 'waiting'])('shows the spinner on a slow %s', async (event) => {
+        const video = await playing(REMUX);
+        await fireEvent(video, new Event(event));
+
+        expect(await screen.findByText('Preparing video')).toBeTruthy();
+    });
+
+    it.each(['seeked', 'playing', 'canplay'])('takes it away on %s', async (event) => {
+        const video = await playing(REMUX);
+        await fireEvent(video, new Event('waiting'));
+        await screen.findByText('Preparing video');
+        await fireEvent(video, new Event(event));
+
+        expect(spinner()).toBeNull();
+    });
+
+    it('does not flash it for a quick seek', async () => {
+        const video = await playing(REMUX);
+        await fireEvent(video, new Event('seeking'));
+        await fireEvent(video, new Event('seeked'));
+        await pause();
+
+        expect(spinner()).toBeNull();
+    });
+
+    it('says transcoding when the server is re-encoding', async () => {
+        const video = await playing({ bitRate: 1_000_000, needsTranscode: true });
+        await fireEvent(video, new Event('waiting'));
+
+        expect(await screen.findByText('Transcoding video')).toBeTruthy();
+    });
+
+    it('leaves a file played directly alone', async () => {
+        stubServer({ bitRate: 5_000_000, needsTranscode: false });
+        const { video } = await renderPlayer();
+        await fireEvent(video, new Event('play'));
+        await fireEvent(video, new Event('waiting'));
+        await pause();
+
+        expect(spinner()).toBeNull();
+    });
+});
+
+describe('VideoPlayer — playback debugging', () => {
+    const reports = () => calls.filter((c) => c.url.startsWith('/api/playback-debug?'));
+    const PLAIN = { bitRate: 5_000_000, needsTranscode: false };
+
+    it('shows nothing and reports nothing by default', async () => {
+        stubServer(PLAIN);
+        const { video, container } = await renderPlayer();
+        await fireEvent(video, new Event('waiting'));
+
+        expect(container.querySelector('[data-testid="playback-debug"]')).toBeNull();
+        expect(reports()).toHaveLength(0);
+    });
+
+    it('shows statistics and reports events when the server asks for it', async () => {
+        stubServer({ ...PLAIN, playbackDebug: true });
+        const { video, container, unmount } = await renderPlayer();
+
+        await vi.waitFor(() =>
+            expect(container.querySelector('[data-testid="playback-debug"]')).toBeTruthy()
+        );
+        await fireEvent(video, new Event('waiting'));
+        expect(reports().some((c) => c.url.includes('ev=waiting'))).toBe(true);
+
+        unmount();
+        expect(document.querySelector('[data-testid="playback-debug"]')).toBeNull();
+    });
+});

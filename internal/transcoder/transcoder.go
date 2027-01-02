@@ -64,6 +64,9 @@ type Transcoder struct {
 	hlsSessions   map[string]*HLSSession
 	hlsSessionsMu sync.Mutex
 
+	// interleave remembers which files are badly interleaved
+	interleave sync.Map
+
 	// Cache size caching (2-minute cache like thumbnail generator)
 	cachedSize      atomic.Int64
 	cachedCount     atomic.Int64
@@ -79,6 +82,8 @@ type VideoInfo struct {
 	Codec          string  `json:"codec"`
 	BitRate        int64   `json:"bitRate"` // whole file, bits per second; 0 if unknown
 	NeedsTranscode bool    `json:"needsTranscode"`
+	// NeedsRemux marks a playable file whose layout calls for repackaging.
+	NeedsRemux bool `json:"needsRemux"`
 }
 
 // Codec, container, encoder, and filter constants.
@@ -241,6 +246,9 @@ func (t *Transcoder) GetVideoInfo(ctx context.Context, filePath string) (*VideoI
 	// Check if transcoding is needed
 	ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(filePath), "."))
 	info.NeedsTranscode = !compatibleCodecs[info.Codec] || !compatibleContainers[ext]
+	// The segmented stream carries the video unchanged, which it can for H.264.
+	info.NeedsRemux = t.enabled && info.Codec == codecH264 && ext == containerMP4 &&
+		t.badlyInterleaved(ctx, filePath, info.Duration)
 
 	return info, nil
 }

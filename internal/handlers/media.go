@@ -15,6 +15,7 @@ import (
 	"media-viewer/internal/database"
 	"media-viewer/internal/logging"
 	"media-viewer/internal/media"
+	"media-viewer/internal/transcoder"
 
 	"github.com/gorilla/mux"
 )
@@ -663,7 +664,7 @@ func (h *Handlers) StreamVideo(w http.ResponseWriter, r *http.Request) {
 
 	if !info.NeedsTranscode && (targetWidth == 0 || targetWidth >= info.Width) {
 		logging.Debug("StreamVideo: Using ServeFile for %s (no transcode needed)", fullPath)
-		http.ServeFile(w, r, fullPath)
+		http.ServeFile(h.debugStream(w, r), r, fullPath)
 		return
 	}
 
@@ -684,7 +685,7 @@ func (h *Handlers) StreamVideo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	logging.Info("Serving cached video: %s", cachePath)
-	http.ServeFile(w, r, cachePath)
+	http.ServeFile(h.debugStream(w, r), r, cachePath)
 }
 
 // GetStreamInfo returns codec and dimension information about a video file
@@ -712,7 +713,10 @@ func (h *Handlers) GetStreamInfo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	writeJSON(w, info)
+	writeJSON(w, struct {
+		*transcoder.VideoInfo
+		PlaybackDebug bool `json:"playbackDebug,omitempty"`
+	}{info, h.playbackDebug})
 }
 
 // TriggerReindex starts a new media library indexing operation

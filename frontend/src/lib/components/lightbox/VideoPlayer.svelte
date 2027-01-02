@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onDestroy, tick, untrack } from 'svelte';
     import type Hls from 'hls.js';
+    import { playbackDebug } from './playbackDebug.js';
     import { controlsStore } from '#lib/stores/controls.svelte.js';
     import {
         PLAYBACK_SPEEDS,
@@ -55,7 +56,30 @@
     let isInteractingWithBar = $state(false);
     let hasError = $state(false);
     let loading = $state(false);
-    let transcoding = $state(false);
+    /** What the server is doing that the viewer is waiting on, if anything. */
+    let serverWork = $state<'' | 'Transcoding video' | 'Preparing video'>('');
+
+    // ── Waiting on a stream the server is producing ───────────────────────────
+    /** What the server does to make the current source; '' when it is the file itself. */
+    let sourceWork: typeof serverWork = '';
+    let waitTimer: ReturnType<typeof setTimeout> | undefined;
+
+    /** A seek or stall: show the spinner unless data turns up at once. */
+    function onAwaitingData() {
+        if (!sourceWork) return;
+        clearTimeout(waitTimer);
+        waitTimer = setTimeout(() => {
+            if (!videoEl || videoEl.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+            loading = true;
+            serverWork = sourceWork;
+        }, 300);
+    }
+
+    function onDataReady() {
+        clearTimeout(waitTimer);
+        loading = false;
+        serverWork = '';
+    }
 
     // ── Volume (persisted) ────────────────────────────────────────────────────
     let volume = $state(loadVolume());
@@ -179,6 +203,10 @@
 
     interface SourceInfo {
         needsTranscode?: boolean;
+        /** The file plays better repackaged by the server, as a segmented stream. */
+        needsRemux?: boolean;
+        /** The server wants playback statistics shown and reported. */
+        playbackDebug?: boolean;
         bitRate?: number;
     }
     interface Resume {
@@ -187,6 +215,7 @@
     }
 
     let sourceInfo: SourceInfo | null = null;
+    let debugging = $state(false);
     /** Whether the current source is the bit-rate capped stream. */
     let liteSource = false;
     /** The HLS session feeding the player, released when it is replaced. */
@@ -242,6 +271,8 @@
     }
 
     function cleanupPrev() {
+        clearTimeout(waitTimer);
+        sourceWork = '';
         if (hlsEndedListener && videoEl) {
             videoEl.removeEventListener('ended', hlsEndedListener);
             hlsEndedListener = null;
@@ -267,7 +298,7 @@
         cleanupPrev();
         hasError = false;
         loading = true;
-        transcoding = false;
+        serverWork = '';
 
         if (!videoEl) return;
 
@@ -293,20 +324,25 @@
             }
             if (stale() || !videoEl) return;
             sourceInfo = info;
+            debugging = info?.playbackDebug ?? false;
         }
 
         liteSource = untrack(() => needsLiteStream(info?.bitRate, speed));
 
-        if (info?.needsTranscode || liteSource) {
-            transcoding = true;
+        if (info?.needsTranscode || info?.needsRemux || liteSource) {
+            serverWork =
+                info?.needsTranscode || liteSource ? 'Transcoding video' : 'Preparing video';
+            const work = serverWork;
             // hls.js is ~590 kB; load it only when a transcoded stream is needed.
             const { default: HlsLib } = await import('hls.js');
             if (stale() || !videoEl) return;
             if (HlsLib.isSupported()) {
+                sourceWork = work;
                 await loadViaHls(HlsLib, p, id);
                 return;
             }
             if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+                sourceWork = work;
                 await loadViaNativeHls(p, id);
                 return;
             }
@@ -384,6 +420,7 @@
 
     function loadDirect(p: string, id: number) {
         if (id !== loadId || !videoEl) return;
+        sourceWork = '';
         startElement(`/api/stream/${encPath(p)}`);
     }
 
@@ -705,7 +742,7 @@
         // Watching it is what makes this speed the video's own.
         if (speedPath) rememberSpeed(speedPath, speed);
         loading = false;
-        transcoding = false;
+        serverWork = '';
         paused = false;
         scheduleHide();
         acquireWakeLock();
@@ -723,12 +760,12 @@
         if (videoEl) {
             duration = videoEl.duration;
             loading = false;
-            transcoding = false;
+            serverWork = '';
         }
     }
     function onError() {
         loading = false;
-        transcoding = false;
+        serverWork = '';
         hasError = true;
     }
     function onEndedHandler() {
@@ -771,12 +808,18 @@
         playsinline
         preload="metadata"
         onplay={onPlay}
+        onwaiting={onAwaitingData}
+        onseeking={onAwaitingData}
+        onseeked={onDataReady}
+        onplaying={onDataReady}
+        oncanplay={onDataReady}
         onpause={onPause}
         ontimeupdate={onTimeUpdate}
         onloadeddata={() => (pending = null)}
         ondurationchange={onDurationChange}
         onerror={onError}
         onratechange={onRateChange}
+        {@attach debugging ? playbackDebug : undefined}
         onended={onEndedHandler}
     ></video>
 
@@ -785,14 +828,14 @@
     {/if}
 
     {#if loading && !hasError}
-        <div
-            class="vp-loading"
-            aria-live="polite"
-            aria-label={transcoding ? 'Transcoding video' : 'Loading video'}
-        >
+        <div class="vp-loading" aria-live="polite" aria-label={serverWork || 'Loading video'}>
             <div class="vp-spinner" aria-hidden="true"></div>
-            {#if transcoding}
-                <span class="vp-loading-label">Transcoding video…</span>
+            {#if serverWork}
+                <span class="vp-loading-label">
+                    <span>{serverWork}</span><span class="vp-dots" aria-hidden="true">
+                        <span>.</span><span>.</span><span>.</span>
+                    </span>
+                </span>
             {/if}
         </div>
     {/if}
@@ -1123,6 +1166,29 @@
         font-size: 0.8125rem;
         color: rgba(255, 255, 255, 0.65);
         letter-spacing: 0.01em;
+    }
+
+    .vp-dots span {
+        animation: vp-dot 1.2s infinite;
+    }
+
+    .vp-dots span:nth-child(2) {
+        animation-delay: 0.2s;
+    }
+
+    .vp-dots span:nth-child(3) {
+        animation-delay: 0.4s;
+    }
+
+    @keyframes vp-dot {
+        0%,
+        60%,
+        100% {
+            opacity: 0.2;
+        }
+        30% {
+            opacity: 1;
+        }
     }
 
     @keyframes vp-spin {

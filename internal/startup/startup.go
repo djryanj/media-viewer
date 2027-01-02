@@ -69,6 +69,7 @@ type Config struct {
 	SessionDuration   time.Duration
 	SessionCleanup    time.Duration
 	LogStaticFiles    bool
+	PlaybackDebug     bool
 	LogHealthChecks   bool
 	MetricsEnabled    bool
 
@@ -114,6 +115,7 @@ type rawConfig struct {
 	sessionDuration       string
 	sessionCleanup        string
 	logStaticFiles        bool
+	playbackDebug         bool
 	logHealthChecks       bool
 	metricsEnabled        bool
 	dbMmapDisabled        bool
@@ -143,6 +145,7 @@ func loadRawConfig() *rawConfig {
 		sessionDuration:       getEnv("SESSION_DURATION", "5m"),
 		sessionCleanup:        getEnv("SESSION_CLEANUP_INTERVAL", "1m"),
 		logStaticFiles:        getEnvBool("LOG_STATIC_FILES", false),
+		playbackDebug:         getEnvBool("PLAYBACK_DEBUG", false),
 		logHealthChecks:       getEnvBool("LOG_HEALTH_CHECKS", true),
 		metricsEnabled:        getEnvBool("METRICS_ENABLED", true),
 		dbMmapDisabled:        dbMmapDisabled,
@@ -182,6 +185,7 @@ func logRawConfig(rc *rawConfig) {
 	logging.Info("  SESSION_DURATION:        %s", rc.sessionDuration)
 	logging.Info("  SESSION_CLEANUP_INTERVAL:%s", rc.sessionCleanup)
 	logging.Info("  LOG_STATIC_FILES:        %v", rc.logStaticFiles)
+	logging.Info("  PLAYBACK_DEBUG:          %v", rc.playbackDebug)
 	logging.Info("  LOG_HEALTH_CHECKS:       %v", rc.logHealthChecks)
 	logging.Info("  LOG_LEVEL:               %s", logging.GetLevel())
 	logWebAuthnConfig(rc)
@@ -393,6 +397,7 @@ func LoadConfig() (*Config, error) {
 		SessionDuration:       durations.sessionDuration,
 		SessionCleanup:        durations.sessionCleanup,
 		LogStaticFiles:        rc.logStaticFiles,
+		PlaybackDebug:         rc.playbackDebug,
 		LogHealthChecks:       rc.logHealthChecks,
 		MetricsEnabled:        rc.metricsEnabled,
 		DatabasePath:          filepath.Join(databaseDir, "media.db"),
